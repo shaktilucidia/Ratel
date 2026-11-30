@@ -166,13 +166,23 @@ public class SessionsController
         CancellationToken cancellationToken
     )
     {
+        var result = await sessionsService
+            .RefreshTokensAsync
+            (
+                request.RefreshAccessTokenData.SessionId,
+                request.RefreshAccessTokenData.Token,
+                RequestSource,
+                UserAgent,
+                cancellationToken
+            ); 
+        
         return this
             .ToActionResult
             (
-                new HashSet<RefreshAccessTokenError>(),
-                "YiffyRefreshToken",
-                "YuffyAccessToken",
-                DateTime.UtcNow
+                result.errors,
+                result.refreshToken,
+                result.accessToken,
+                result.accessTokenExpiration
             );
     }
 }

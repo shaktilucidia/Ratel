@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Data;
 using System.Net;
 using Microsoft.AspNetCore.Identity;
 using ratel_backend_creatures_dtos.Sessions.Enums;
@@ -38,7 +39,8 @@ public class SessionsService
     IUnitOfWork unitOfWork,
     ITimeProvider timeProvider,
     ISessionsDao sessionsDao,
-    IAccessTokensService accessTokensService
+    IAccessTokensService accessTokensService,
+    ILogger<SessionsService> logger
 ) : ISessionsService
 {
     public async Task
@@ -72,7 +74,7 @@ public class SessionsService
             errors.AddUnique(SessionCreationError.PasswordEmpty);
         }
         
-        if (errors.Count > 0)
+        if (errors.Count is not 0)
         {
             return
             (
@@ -167,10 +169,9 @@ public class SessionsService
 
             await sessionsDao.CreateSessionAsync(session, cancellationToken);
         
+            await transaction.CommitAsync(cancellationToken);
             
         #endregion
-        
-        #region Issuing access token
 
         var accessToken = accessTokensService.Issue
         (
@@ -179,10 +180,6 @@ public class SessionsService
             Constants.Sessions.AccessTokenIssuer,
             ratel_shared_auxiliary.Constants.Sessions.AccessTokenAudience
         );
-
-        #endregion
-        
-        await transaction.CommitAsync(cancellationToken);
 
         return
         (
@@ -249,5 +246,213 @@ public class SessionsService
                 }
             )
             .ToList();
+    }
+
+    public async Task
+    <
+        (
+            IReadOnlySet<RefreshAccessTokenError> errors,
+            string? refreshToken,
+            string? accessToken,
+            DateTime? accessTokenExpiration
+        )
+    > RefreshTokensAsync
+    (
+        Guid sessionId,
+        string refreshToken,
+        IPAddress source,
+        string deviceInfo,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(deviceInfo);
+        
+        var errors = new HashSet<RefreshAccessTokenError>();
+        
+        if (sessionId == Guid.Empty)
+        {
+            errors.AddUnique(RefreshAccessTokenError.SessionIdIsEmpty);
+        }
+
+        if (string.IsNullOrWhiteSpace(refreshToken))
+        {
+            errors.AddUnique(RefreshAccessTokenError.TokenIsEmpty);
+        }
+        
+        if (errors.Count is not 0)
+        {
+            return
+            (
+                errors,
+                null,
+                null,
+                null
+            );
+        }
+
+        var refreshTokenHash = SessionsRefreshTokensHelper.Hash(refreshToken);
+
+        var creatureId = await sessionsDao.GetCreatureIdBySessionAndRefreshTokenAsync
+        (
+            sessionId,
+            refreshTokenHash,
+            cancellationToken
+        );
+
+        if (!creatureId.HasValue)
+        {
+            logger.LogWarning
+            (
+                """
+                Attempt to refresh token for session with ID = {SessionId} and refresh token {RefreshToken},
+                but no creature found for this pair
+                """,
+                sessionId,
+                refreshToken
+            );
+            
+            return
+            (
+                new HashSet<RefreshAccessTokenError>()
+                {
+                    RefreshAccessTokenError.UnableToRefresh
+                },
+                null,
+                null,
+                null
+            );
+        }
+
+        // TODO: Lock tables here
+
+        var sessionInfo = await sessionsDao
+            .GetSessionInfoAsync
+            (
+                creatureId.Value,
+                sessionId,
+                cancellationToken
+            );
+
+        if (!sessionInfo.HasValue)
+        {
+            throw new InvalidOperationException
+            (
+                $"""
+                Can't find a session for Creature ID = { creatureId.Value } and session ID = { sessionId },
+                while we found it before. Did session just got deleted at all?
+                """
+                );
+        }
+
+        if (sessionInfo.Value.isRevoked)
+        {
+            logger.LogWarning
+            (
+                """
+                Attempt to refresh access token for session with ID = {SessionId} and refresh token {RefreshToken},
+                creature ID = {CreatureId}, but session is revoked!
+                """,
+                sessionId,
+                refreshToken,
+                creatureId.Value
+            );
+            
+            return
+            (
+                new HashSet<RefreshAccessTokenError>()
+                {
+                    RefreshAccessTokenError.UnableToRefresh
+                },
+                null,
+                null,
+                null
+            );
+        }
+        
+        var now = timeProvider.GetNow();
+        var sessionExpirationTime = SessionsHelper.CalculateSessionExpirationTime(sessionInfo.Value.lastActivityTime);
+
+        if (SessionsHelper.IsSessionExpired(now, sessionExpirationTime))
+        {
+            logger.LogWarning
+            (
+                """
+                Attempt to refresh access token for session with ID = {SessionId} and refresh token {RefreshToken},
+                creature ID = {CreatureId}, but session expired at {ExpirationTime}!
+                """,
+                sessionId,
+                refreshToken,
+                creatureId.Value,
+                sessionExpirationTime
+            );
+            
+            return
+            (
+                new HashSet<RefreshAccessTokenError>()
+                {
+                    RefreshAccessTokenError.UnableToRefresh
+                },
+                null,
+                null,
+                null
+            );
+        }
+        
+        #region Regenerating tokens
+
+        var newRefreshToken = SessionsRefreshTokensHelper.Create();
+        
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken, IsolationLevel.Serializable);
+        
+            await sessionsDao.MarkRefreshTokenAsUsedAsync(sessionId, refreshTokenHash, cancellationToken);
+            
+            await sessionsDao.AddEventToSessionAsync
+            (
+                sessionId,
+                new SessionEventDbo()
+                {
+                    Id = SecureGuidGenerator.Generate(),
+                    SessionId = sessionId,
+                    OccurredAt = now,
+                    Type = SessionEventType.Updated,
+                    Source = source,
+                    DeviceInfo = deviceInfo
+                },
+                cancellationToken
+            );
+
+            await sessionsDao.AddRefreshTokenToSessionAsync
+            (
+                sessionId,
+                new SessionRefreshTokenDbo()
+                {
+                    Id = SecureGuidGenerator.Generate(),
+                    SessionId = sessionId,
+                    Hash = SessionsRefreshTokensHelper.Hash(newRefreshToken),
+                    CreatedAt = now,
+                    UsedAt = null
+                },
+                cancellationToken
+            );
+            
+        await transaction.CommitAsync(cancellationToken);
+        
+        var accessToken = accessTokensService.Issue
+        (
+            creatureId.Value,
+            sessionId,
+            Constants.Sessions.AccessTokenIssuer,
+            ratel_shared_auxiliary.Constants.Sessions.AccessTokenAudience
+        );
+        
+        #endregion
+        
+        return
+        (
+            new HashSet<RefreshAccessTokenError>(),
+            newRefreshToken,
+            accessToken.Value,
+            accessToken.ExpiresAt
+        );
     }
 }

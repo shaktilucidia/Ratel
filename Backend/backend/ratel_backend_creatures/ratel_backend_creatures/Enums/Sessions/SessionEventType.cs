@@ -27,7 +27,7 @@ public enum SessionEventType
     Created,
     
     /// <summary>
-    /// Session was updated (creature did something, like sent a message)
+    /// Session was updated (access token was refreshed)
     /// </summary>
     Updated,
     

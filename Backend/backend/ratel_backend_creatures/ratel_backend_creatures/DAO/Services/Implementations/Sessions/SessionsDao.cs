@@ -130,4 +130,92 @@ public class SessionsDao
         )
         .AsReadOnly();
     }
+
+    public Task<Guid?> GetCreatureIdBySessionAndRefreshTokenAsync
+    (
+        Guid sessionId,
+        string refreshTokenHash,
+        CancellationToken cancellationToken
+    )
+    {
+        GuidsValidator.MustBeNonEmpty(sessionId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(refreshTokenHash);
+
+        return dbContext
+            .CreatureSessions
+            .Where(s => s.Id == sessionId)
+            .Where(s => s.RefreshTokens.Any(rt => rt.Hash.Equals(refreshTokenHash)))
+            .SingleOrDefaultAsync(cancellationToken)
+            .ContinueWith(t => t.Result?.CreatureId, cancellationToken);
+    }
+
+    public Task MarkRefreshTokenAsUsedAsync
+    (
+        Guid sessionId,
+        string refreshTokenHash,
+        CancellationToken cancellationToken
+    )
+    {
+        GuidsValidator.MustBeNonEmpty(sessionId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(refreshTokenHash);
+
+        return dbContext
+            .CreatureSessions
+            .Include(s => s.RefreshTokens)
+            .Where(s => s.Id == sessionId)
+            .SelectMany(s => s.RefreshTokens)
+            .Where(rt => rt.Hash.Equals(refreshTokenHash))
+            .ExecuteUpdateAsync
+            (
+                s
+                =>
+                {
+                    s.SetProperty(rt => rt.UsedAt, timeProvider.GetNow());
+                },
+                cancellationToken
+            );
+    }
+
+    public Task AddEventToSessionAsync
+    (
+        Guid sessionId,
+        SessionEventDbo sessionEvent,
+        CancellationToken cancellationToken)
+    {
+        GuidsValidator.MustBeNonEmpty(sessionId);
+        ArgumentNullException.ThrowIfNull(sessionEvent);
+        
+        sessionEvent.ValidateAgainstSession(sessionId);
+        
+        dbContext
+            .CreatureSessions
+            .Include(s => s.Events)
+            .Single(cs => cs.Id == sessionId)
+            .Events
+            .Add(sessionEvent);
+        
+        return dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public Task AddRefreshTokenToSessionAsync
+    (
+        Guid sessionId,
+        SessionRefreshTokenDbo sessionRefreshToken,
+        CancellationToken cancellationToken
+    )
+    {
+        GuidsValidator.MustBeNonEmpty(sessionId);
+        ArgumentNullException.ThrowIfNull(sessionRefreshToken);
+        
+        sessionRefreshToken.ValidateRefreshTokenAgainstSession(sessionId);
+        
+        dbContext
+            .CreatureSessions
+            .Include(s => s.RefreshTokens)
+            .Single(cs => cs.Id == sessionId)
+            .RefreshTokens
+            .Add(sessionRefreshToken);
+        
+        return dbContext.SaveChangesAsync(cancellationToken);
+    }
 }

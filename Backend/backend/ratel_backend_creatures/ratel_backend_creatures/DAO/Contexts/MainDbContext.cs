@@ -41,38 +41,52 @@ public class MainDbContext
         
         modelBuilder.Entity<CreatureSessionDbo>
         (
-            entity =>
+            e
+            =>
             {
-                entity.HasKey(session => session.Id);
+                e.HasKey(s => s.Id);
+                e.Property(s => s.Id).ValueGeneratedNever();
 
-                entity.Property(session => session.Name).HasMaxLength(Sessions.NameMaxLength);
+                e.Property(s => s.Name).HasMaxLength(Sessions.NameMaxLength);
 
-                entity.HasIndex(session => session.CreatureId);
+                e.HasIndex(s => s.CreatureId);
 
                 // Session have one creature, creature have many sessions
-                entity.HasOne<CreatureDbo>()
+                e.HasOne<CreatureDbo>()
                     .WithMany()
-                    .HasForeignKey(session => session.CreatureId);
+                    .HasForeignKey(s => s.CreatureId);
 
                 // Session have many tokens, token belongs to one session
-                entity.HasMany<SessionRefreshTokenDbo>(session => session.RefreshTokens)
+                e.HasMany<SessionRefreshTokenDbo>(s => s.RefreshTokens)
                     .WithOne()
-                    .HasForeignKey(token => token.SessionId);
+                    .HasForeignKey(t => t.SessionId);
 
                 // Session have many events, event belongs to one session
-                entity.HasMany<SessionEventDbo>(session => session.Events)
+                e.HasMany<SessionEventDbo>(s => s.Events)
                     .WithOne()
-                    .HasForeignKey(sessionEvent => sessionEvent.SessionId);
+                    .HasForeignKey(ev => ev.SessionId);
             }
         );
 
         modelBuilder.Entity<SessionRefreshTokenDbo>
         (
-            entity =>
+            e
+            =>
             {
-                entity.HasKey(token => token.Id);
+                e.HasKey(t => t.Id);
+                e.Property(t => t.Id).ValueGeneratedNever();
                 
-                entity.HasIndex(token => token.Hash).IsUnique();
+                e.HasIndex(t => t.Hash).IsUnique();
+            }
+        );
+
+        modelBuilder.Entity<SessionEventDbo>
+        (
+            e 
+            =>
+            {
+                e.HasKey(ev => ev.Id);
+                e.Property(ev => ev.Id).ValueGeneratedNever();
             }
         );
     }

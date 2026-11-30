@@ -73,4 +73,58 @@ public interface ISessionsDao
         bool isListRevoked = false,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>
+    /// Gets creature ID by session ID and refresh token
+    /// Intentionally doesn't check for session expiration/revokation/if token was used and so on
+    /// </summary>
+    /// <param name="sessionId">Session ID</param>
+    /// <param name="refreshTokenHash">Refresh token hash</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>Creature ID or null if not found</returns>
+    Task<Guid?> GetCreatureIdBySessionAndRefreshTokenAsync
+    (
+        Guid sessionId,
+        string refreshTokenHash,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Marks refresh token as used, using time, got from ITimeProvider
+    /// </summary>
+    /// <param name="sessionId">Session ID</param>
+    /// <param name="refreshTokenHash">Refresh token hash</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    Task MarkRefreshTokenAsUsedAsync
+    (
+        Guid sessionId,
+        string refreshTokenHash,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Add new event to session
+    /// </summary>
+    /// <param name="sessionId">Add event to this session</param>
+    /// <param name="sessionEvent">Event to add</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    Task AddEventToSessionAsync
+    (
+        Guid sessionId,
+        SessionEventDbo sessionEvent,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Add refresh token to session
+    /// </summary>
+    /// <param name="sessionId">Add token to this session</param>
+    /// <param name="sessionRefreshToken">Token to add</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    Task AddRefreshTokenToSessionAsync
+    (
+        Guid sessionId,
+        SessionRefreshTokenDbo sessionRefreshToken,
+        CancellationToken cancellationToken = default
+    );
 }

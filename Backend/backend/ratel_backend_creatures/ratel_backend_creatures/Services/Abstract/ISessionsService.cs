@@ -101,4 +101,30 @@ public interface ISessionsService
         bool isListRevoked = false,
         CancellationToken cancellationToken = default
     );
+    
+    /// <summary>
+    /// Refresh session tokens
+    /// </summary>
+    /// <param name="sessionId">Refresh tokens in this session</param>
+    /// <param name="refreshToken">Refresh token to use</param>
+    /// <param name="source">Tokens refresh request came from this address</param>
+    /// <param name="deviceInfo">This device is trying to refresh tokens</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>Errors list and new tokens in case of success</returns>
+    Task
+    <
+        (
+        IReadOnlySet<RefreshAccessTokenError> errors,
+        string? refreshToken,
+        string? accessToken,
+        DateTime? accessTokenExpiration
+        )
+    > RefreshTokensAsync
+    (
+        Guid sessionId,
+        string refreshToken,
+        IPAddress source,
+        string deviceInfo,
+        CancellationToken cancellationToken = default
+    );
 }
