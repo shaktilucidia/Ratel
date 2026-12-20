@@ -19,6 +19,7 @@ using Microsoft.EntityFrameworkCore;
 using ratel_backend_creatures.Constants.DAO;
 using ratel_backend_creatures.DAO.Models.Creatures;
 using ratel_backend_creatures.DAO.Models.Sessions;
+using ratel_backend_creatures.Enums.Sessions;
 
 namespace ratel_backend_creatures.DAO.Contexts;
 
@@ -86,7 +87,15 @@ public class MainDbContext
             =>
             {
                 e.HasKey(ev => ev.Id);
+                e.HasIndex(ev => ev.Id);
                 e.Property(ev => ev.Id).ValueGeneratedNever();
+                
+                e
+                    .HasIndex(ev => ev.SessionId)
+                    .IsUnique()
+                    .HasFilter($"""
+                                "Type" = { (int)SessionEventType.Revoked }
+                                """);
             }
         );
     }

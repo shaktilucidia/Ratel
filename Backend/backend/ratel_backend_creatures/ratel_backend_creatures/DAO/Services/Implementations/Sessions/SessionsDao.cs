@@ -20,6 +20,7 @@ using ratel_backend_creatures.DAO.Models.Sessions;
 using ratel_backend_creatures.DAO.Services.Abstract;
 using ratel_backend_creatures.DAO.Services.Implementations.Sessions.Validators;
 using ratel_backend_creatures.Enums.Sessions;
+using ratel_shared_auxiliary.Helpers;
 using ratel_shared_auxiliary.Services.Abstract;
 using ratel_shared_auxiliary.Validators;
 
@@ -149,7 +150,7 @@ public class SessionsDao
             .ContinueWith(t => t.Result?.CreatureId, cancellationToken);
     }
 
-    public Task MarkRefreshTokenAsUsedAsync
+    public async Task MarkRefreshTokenAsUsedAsync
     (
         Guid sessionId,
         string refreshTokenHash,
@@ -159,12 +160,18 @@ public class SessionsDao
         GuidsValidator.MustBeNonEmpty(sessionId);
         ArgumentException.ThrowIfNullOrWhiteSpace(refreshTokenHash);
 
-        return dbContext
-            .CreatureSessions
-            .Include(s => s.RefreshTokens)
-            .Where(s => s.Id == sessionId)
-            .SelectMany(s => s.RefreshTokens)
-            .Where(rt => rt.Hash.Equals(refreshTokenHash))
+        var affected = await dbContext
+            .Set<SessionRefreshTokenDbo>()
+            .Where
+            (
+                rt
+                =>
+                rt.SessionId == sessionId
+                &&
+                rt.Hash == refreshTokenHash
+                &&
+                rt.UsedAt == null
+            )
             .ExecuteUpdateAsync
             (
                 s
@@ -174,13 +181,19 @@ public class SessionsDao
                 },
                 cancellationToken
             );
+
+        if (affected is 0)
+        {
+            throw new InvalidOperationException($"Failed to mark token with hash {refreshTokenHash} as used!");
+        }
     }
 
     public Task AddEventToSessionAsync
     (
         Guid sessionId,
         SessionEventDbo sessionEvent,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         GuidsValidator.MustBeNonEmpty(sessionId);
         ArgumentNullException.ThrowIfNull(sessionEvent);
@@ -188,10 +201,7 @@ public class SessionsDao
         sessionEvent.ValidateAgainstSession(sessionId);
         
         dbContext
-            .CreatureSessions
-            .Include(s => s.Events)
-            .Single(cs => cs.Id == sessionId)
-            .Events
+            .Set<SessionEventDbo>()
             .Add(sessionEvent);
         
         return dbContext.SaveChangesAsync(cancellationToken);
@@ -210,12 +220,81 @@ public class SessionsDao
         sessionRefreshToken.ValidateRefreshTokenAgainstSession(sessionId);
         
         dbContext
-            .CreatureSessions
-            .Include(s => s.RefreshTokens)
-            .Single(cs => cs.Id == sessionId)
-            .RefreshTokens
+            .Set<SessionRefreshTokenDbo>()
             .Add(sessionRefreshToken);
         
+        return dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlySet<Guid>> GetAllOpenSessionsIdsForCreatureAsync
+    (
+        Guid creatureId,
+        CancellationToken cancellationToken
+    )
+    {
+        GuidsValidator.MustBeNonEmpty(creatureId);
+
+        return await dbContext
+            .CreatureSessions
+            .Where(s => s.CreatureId == creatureId)
+            .Where(s => s.Events.All(e => e.Type != SessionEventType.Revoked))
+            .Select(s => s.Id)
+            .ToHashSetAsync(cancellationToken);
+    }
+
+    public async Task<bool> AreSessionsOpenAndBelongsToCreatureAsync
+    (
+        Guid creatureId,
+        IReadOnlySet<Guid> sessionsIds,
+        CancellationToken cancellationToken
+    )
+    {
+        GuidsValidator.MustBeNonEmpty(creatureId);
+        ArgumentNullException.ThrowIfNull(sessionsIds);
+        
+        if (sessionsIds.Count is 0)
+        {
+            throw new ArgumentException("There must be at least one session ID for this creature.");
+        }
+        
+        var info = await dbContext
+            .CreatureSessions
+            .Where(s => s.CreatureId == creatureId)
+            .Where(s => s.Events.All(e => e.Type != SessionEventType.Revoked))
+            .Select(s => s.Id)
+            .GroupBy(_ => 1)
+            .Select
+            (
+                g
+                =>
+                new
+                {
+                    Total = g.Count(),
+                    InList = g.Count(id => sessionsIds.Contains(id))
+                }
+            )
+            .SingleOrDefaultAsync(cancellationToken);
+        
+        return !(info is null) && (info.Total != info.InList);
+    }
+
+    public Task MassAddSessionsEventsAsync
+    (
+        IReadOnlySet<SessionEventDbo> sessionEvents,
+        CancellationToken cancellationToken
+    )
+    {
+        CollectionsValidator.MustBeNotEmpty(sessionEvents);
+
+        foreach (var sessionEvent in sessionEvents)
+        {
+            sessionEvent.ValidateAgainstSession(sessionEvent.SessionId);
+        }
+
+        dbContext
+            .Set<SessionEventDbo>()
+            .AddRange(sessionEvents);
+
         return dbContext.SaveChangesAsync(cancellationToken);
     }
 }

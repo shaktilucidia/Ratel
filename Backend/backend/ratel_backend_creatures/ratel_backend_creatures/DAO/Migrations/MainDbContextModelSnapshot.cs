@@ -17,13 +17,13 @@ partial class MainDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261124203531_RemovedRefreshTokenExpirationTIme";
+    public override string LastMigrationId => "20261211193110_Unique Revoked Events";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -226,7 +226,6 @@ partial class MainDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ratel_backend_creatures.DAO.Models.Sessions.CreatureSessionDbo", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
 
                 b.Property<Guid>("CreatureId")
@@ -247,7 +246,6 @@ partial class MainDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ratel_backend_creatures.DAO.Models.Sessions.SessionEventDbo", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
 
                 b.Property<string>("DeviceInfo")
@@ -269,7 +267,11 @@ partial class MainDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("SessionId");
+                b.HasIndex("Id");
+
+                b.HasIndex("SessionId")
+                    .IsUnique()
+                    .HasFilter("\"Type\" = 2");
 
                 b.ToTable("SessionEventDbo");
             });
@@ -277,7 +279,6 @@ partial class MainDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ratel_backend_creatures.DAO.Models.Sessions.SessionRefreshTokenDbo", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
 
                 b.Property<DateTime>("CreatedAt")

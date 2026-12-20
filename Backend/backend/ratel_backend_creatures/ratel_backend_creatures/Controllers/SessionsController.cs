@@ -116,8 +116,6 @@ public class SessionsController
     {
         ArgumentNullException.ThrowIfNull(request);
         
-        var creatureId = User.GetCreatureId();
-
         return Ok
         (
             new ListSessionsResponse()
@@ -128,7 +126,7 @@ public class SessionsController
                     await sessionsService
                         .ListSessionsForCreatureAsync
                         (
-                            creatureId,
+                            User.GetCreatureId(),
                             request.Parameters.IsListExpired,
                             request.Parameters.IsListRevoked,
                             cancellationToken
@@ -166,6 +164,8 @@ public class SessionsController
         CancellationToken cancellationToken
     )
     {
+        ArgumentNullException.ThrowIfNull(request);
+        
         var result = await sessionsService
             .RefreshTokensAsync
             (
@@ -183,6 +183,35 @@ public class SessionsController
                 result.refreshToken,
                 result.accessToken,
                 result.accessTokenExpiration
+            );
+    }
+
+    /// <summary>
+    /// Terminate some sessions
+    /// </summary>
+    [Route("terminate")]
+    [HttpPost]
+    public async Task<IActionResult> TerminateAsync
+    (
+        [FromBody] TerminateSessionsRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        
+        return this
+            .ToActionResult
+            (
+                await sessionsService.TerminateSessionsAsync
+                (
+                    User.GetCreatureId(),
+                    User.GetSessionId(),
+                    request.TerminateSessionsData.Mode,
+                    request.TerminateSessionsData.SessionsIds,
+                    RequestSource,
+                    UserAgent,
+                    cancellationToken
+                )
             );
     }
 }

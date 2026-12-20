@@ -24,15 +24,15 @@ public enum SessionEventType
     /// <summary>
     /// Session was created
     /// </summary>
-    Created,
+    Created = 0,
     
     /// <summary>
     /// Session was updated (access token was refreshed)
     /// </summary>
-    Updated,
+    Updated = 1,
     
     /// <summary>
     /// Session was revoked
     /// </summary>
-    Revoked
+    Revoked = 2
 }

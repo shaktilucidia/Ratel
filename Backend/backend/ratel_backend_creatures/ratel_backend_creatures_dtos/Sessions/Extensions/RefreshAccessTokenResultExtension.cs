@@ -134,7 +134,7 @@ public static class RefreshAccessTokenResultExtension
                             e => e.Key,
                             e => e.Select
                             (
-                                e => _errorsToDescriptions[e]
+                                err => _errorsToDescriptions[err]
                             )
                             .ToArray()
                         )

@@ -127,4 +127,41 @@ public interface ISessionsDao
         SessionRefreshTokenDbo sessionRefreshToken,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>
+    /// Get all open sessions IDs for creature
+    /// </summary>
+    /// <param name="creatureId">Creature ID</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>Open sessions IDs</returns>
+    Task<IReadOnlySet<Guid>> GetAllOpenSessionsIdsForCreatureAsync
+    (
+        Guid creatureId,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Returns true if all provided sessions belong to given creature and open
+    /// </summary>
+    /// <param name="creatureId">Creature ID</param>
+    /// <param name="sessionsIds">Sessions IDs</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>True if all given sessions are open and belong to given creature</returns>
+    Task<bool> AreSessionsOpenAndBelongsToCreatureAsync
+    (
+        Guid creatureId,
+        IReadOnlySet<Guid> sessionsIds,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Mass revoke sessions. Sessions may belong to different creatures
+    /// </summary>
+    /// <param name="sessionEvents">What events to add</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    Task MassAddSessionsEventsAsync
+    (
+        IReadOnlySet<SessionEventDbo> sessionEvents,
+        CancellationToken cancellationToken = default
+    );
 }

@@ -113,16 +113,38 @@ public interface ISessionsService
     /// <returns>Errors list and new tokens in case of success</returns>
     Task
     <
-        (
+    (
         IReadOnlySet<RefreshAccessTokenError> errors,
         string? refreshToken,
         string? accessToken,
         DateTime? accessTokenExpiration
-        )
+    )
     > RefreshTokensAsync
     (
         Guid sessionId,
         string refreshToken,
+        IPAddress source,
+        string deviceInfo,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Terminate some sessions for given creature
+    /// </summary>
+    /// <param name="creatureId">Creature</param>
+    /// <param name="currentSessionId">Current session ID</param>
+    /// <param name="mode">Sessions termination mode</param>
+    /// <param name="sessionsIds">Sessions IDs list (for SessionsTerminationMode.List, keep null for other modes)</param>
+    /// <param name="source">Sessions termination request came from this address</param>
+    /// <param name="deviceInfo">This device is trying to terminate sessions</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>Errors list (empty if everything is OK)</returns>
+    Task<IReadOnlySet<SessionsTerminationError>> TerminateSessionsAsync
+    (
+        Guid creatureId,
+        Guid currentSessionId,
+        SessionsTerminationMode mode,
+        IReadOnlySet<Guid>? sessionsIds,
         IPAddress source,
         string deviceInfo,
         CancellationToken cancellationToken = default

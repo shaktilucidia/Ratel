@@ -455,4 +455,113 @@ public class SessionsService
             accessToken.ExpiresAt
         );
     }
+
+    public async Task<IReadOnlySet<SessionsTerminationError>> TerminateSessionsAsync
+    (
+        Guid creatureId,
+        Guid currentSessionId,
+        SessionsTerminationMode mode,
+        IReadOnlySet<Guid>? sessionsIds,
+        IPAddress source,
+        string deviceInfo,
+        CancellationToken cancellationToken
+    )
+    {
+        GuidsValidator.MustBeNonEmpty(creatureId);
+        GuidsValidator.MustBeNonEmpty(currentSessionId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(deviceInfo);
+
+        if (sessionsIds != null && mode != SessionsTerminationMode.List)
+        {
+            throw new ArgumentException("Sessions IDs must be null for all modes, except List!", nameof(sessionsIds));
+        }
+
+        if (mode == SessionsTerminationMode.List)
+        {
+            if (sessionsIds == null)
+            {
+                throw new ArgumentException("Sessions IDs must be provided in List mode!", nameof(sessionsIds));
+            }
+            
+            if (sessionsIds.Count is 0)
+            {
+                return new HashSet<SessionsTerminationError>() { SessionsTerminationError.SessionsIdsListIsEmpty };
+            }
+
+            if (sessionsIds.Any(sid => sid == Guid.Empty))
+            {
+                return new HashSet<SessionsTerminationError>() { SessionsTerminationError.EmptySessionId };
+            }
+        }
+
+        #region Determining what to terminate
+        
+            HashSet<Guid> sessionsToTerminate = mode switch
+            {
+                SessionsTerminationMode.Current => [currentSessionId],
+                
+                SessionsTerminationMode.List => (HashSet<Guid>)sessionsIds!,
+                
+                SessionsTerminationMode.All => (HashSet<Guid>)await sessionsDao
+                                                .GetAllOpenSessionsIdsForCreatureAsync(creatureId, cancellationToken),
+                
+                SessionsTerminationMode.AllExceptCurrent => (await sessionsDao
+                                                                .GetAllOpenSessionsIdsForCreatureAsync(creatureId, cancellationToken))
+                                                                .Except([currentSessionId])
+                                                                .ToHashSet(),
+                
+                _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unknown sessions termination mode!")
+            };
+            
+        #endregion
+
+        #region Are those are our creature sessions?
+
+        if (mode == SessionsTerminationMode.Current || mode == SessionsTerminationMode.List)
+        {
+            if (!await sessionsDao.AreSessionsOpenAndBelongsToCreatureAsync
+                (
+                    creatureId,
+                    sessionsToTerminate,
+                    cancellationToken
+                )
+            )
+            {
+                return new HashSet<SessionsTerminationError>() { SessionsTerminationError.InvalidSessionId };
+            }
+        }
+
+        #endregion
+        
+        #region Terminating
+
+            var now = timeProvider.GetNow();
+
+            var eventsToInsert = sessionsToTerminate
+                .Select
+                (
+                    id
+                    =>
+                    new SessionEventDbo()
+                    {
+                        Id = SecureGuidGenerator.Generate(),
+                        SessionId = id,
+                        OccurredAt = now,
+                        Type = SessionEventType.Revoked,
+                        Source = source,
+                        DeviceInfo = deviceInfo
+                    }
+                )
+                .ToHashSet();
+        
+            await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
+
+            await sessionsDao.MassAddSessionsEventsAsync(eventsToInsert, cancellationToken);
+            
+            await transaction.CommitAsync(cancellationToken);
+        
+        #endregion
+        
+        return new HashSet<SessionsTerminationError>();
+    }
 }
