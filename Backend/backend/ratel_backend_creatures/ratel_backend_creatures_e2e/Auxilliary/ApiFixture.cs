@@ -20,6 +20,7 @@ using ratel_backend_creatures_client;
 using ratel_backend_creatures_client.Services.Abstract;
 using ratel_shared_auxiliary.Helpers;
 using ratel_shared_auxiliary.Models.Settings;
+using ratel_shared_auxiliary.Services.Abstract;
 using ratel_shared_e2e;
 using ratel_shared_e2e.Models.Settings;
 
@@ -41,7 +42,14 @@ public sealed class ApiFixture : ApiFixtureBase
         public IRegistrationClient RegistrationClient => ServicesProvider.GetRequiredService<IRegistrationClient>();
         public ICreaturesClient CreaturesClient => ServicesProvider.GetRequiredService<ICreaturesClient>();
         public IRolesClient RolesClient => ServicesProvider.GetRequiredService<IRolesClient>();
+        public ISessionsClient SessionsClient => ServicesProvider.GetRequiredService<ISessionsClient>();
 
+    #endregion
+    
+    #region Dependencies
+    
+        public ITimeProvider TimeProvider => ServicesProvider.GetRequiredService<ITimeProvider>();
+    
     #endregion
 
     protected override void ConfigureServices
@@ -70,6 +78,12 @@ public sealed class ApiFixture : ApiFixtureBase
         
             DiHelper.RegisterSettings<AdministratorAccountSettings>(services, configuration);
         
+        #endregion
+
+        #region Dependencies
+
+        services.AddSingleton<ITimeProvider, ratel_shared_auxiliary.Services.Implementations.TimeProvider>();
+
         #endregion
     }
 }
