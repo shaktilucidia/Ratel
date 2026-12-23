@@ -14,11 +14,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Net;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using ratel_backend_creatures_dtos.Registration.Enums;
 using ratel_backend_creatures_dtos.Sessions.DTOs;
 using ratel_backend_creatures_dtos.Sessions.Enums;
 using ratel_backend_creatures_dtos.Sessions.Responses;
+using ratel_shared_auxiliary.Extensions;
 
 namespace ratel_backend_creatures_dtos.Sessions.Extensions;
 
@@ -99,6 +102,22 @@ public static class SessionCreationResultExtension
         [SessionCreationError.PasswordEmpty] = _validationErrors[ValidationError.IsEmpty],
         [SessionCreationError.WrongPassword] = _validationErrors[ValidationError.IsWrong]
     };
+    
+    /// <summary>
+    /// Maps pairs "field and description" to registration errors
+    /// </summary>
+    private static readonly IReadOnlyDictionary<(string Field, string Description), SessionCreationError> _validationProblemsToErrors =
+        _errorsToFieldsNames
+            .Keys
+            .ToDictionary
+            (
+                error =>
+                (
+                    Field: _errorsToFieldsNames[error],
+                    Description: _errorsToDescriptions[error]
+                ),
+                error => error
+            );
     
     /// <summary>
     /// Session creation result to action result
@@ -192,5 +211,156 @@ public static class SessionCreationResultExtension
         }
 
         throw new NotImplementedException("Bug in code, probably new error code was added, but not processed");
+    }
+
+    public static async Task
+    <
+        (
+            IReadOnlySet<SessionCreationError> errors,
+            string? refreshToken,
+            string? accessToken,
+            DateTime? accessTokenExpiration
+        )
+    > ToSessionCreationResultAsync
+    (
+        this HttpResponseMessage response,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ArgumentNullException.ThrowIfNull(response);
+        
+        return response.StatusCode switch
+        {
+            HttpStatusCode.OK => await ParseSuccessAsync(response, cancellationToken),
+
+            HttpStatusCode.UnprocessableEntity =>
+            (
+                await ParseValidationErrorsAsync(response, cancellationToken),
+                null,
+                null,
+                null
+            ),
+            
+            HttpStatusCode.NotFound =>
+            (
+                await ParseProblemAsync(response, cancellationToken),
+                null,
+                null,
+                null
+            ),
+            
+            HttpStatusCode.BadRequest =>
+            (
+                await ParseProblemAsync(response, cancellationToken),
+                null,
+                null,
+                null
+            ),
+
+            _ => throw new InvalidOperationException
+            (
+                $"Unexpected HTTP status code in session creation response: { (int)response.StatusCode } ({ response.StatusCode })"
+            )
+        };
+    }
+
+    private static async Task
+    <
+        (
+            IReadOnlySet<SessionCreationError> errors,
+            string refreshToken,
+            string accessToken,
+            DateTime accessTokenExpiration
+        )
+    > ParseSuccessAsync
+    (
+        HttpResponseMessage response,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var successData = await response
+             .Content
+             .ReadFromJsonAsync<CreateSessionResponse>(cancellationToken)
+             ??
+             throw new InvalidOperationException("Session creation returned something not castable to CreateSessionResponse!");
+        
+        return
+        (
+            new HashSet<SessionCreationError>(),
+            successData.SessionData.RefreshToken,
+            successData.SessionData.AccessToken,
+            successData.SessionData.AccessTokenValidTill
+        );
+    }
+    
+    private static async Task<IReadOnlySet<SessionCreationError>> ParseValidationErrorsAsync
+    (
+        HttpResponseMessage response,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var problemDetails = await response
+                .Content
+                .ReadFromJsonAsync<ValidationProblemDetails>(cancellationToken)
+                ??
+                throw new InvalidOperationException("Session creation validation response contains no ValidationProblemDetails");
+        
+        if (problemDetails.Type != ValidationFailedProblemType)
+        {
+            throw new InvalidOperationException($"Unknown session creation validation problem type: '{ problemDetails.Type }'");
+        }
+        
+        var result = new HashSet<SessionCreationError>();
+
+        foreach (var (field, descriptions) in problemDetails.Errors)
+        {
+            foreach (var description in descriptions)
+            {
+                if (!_validationProblemsToErrors.TryGetValue((field, description), out var error))
+                {
+                    throw new InvalidOperationException
+                    (
+                        $"Unknown session creation validation error: Field='{ field }', Description='{ description }'"
+                    );
+                }
+
+                result.AddUnique(error);
+            }
+        }
+        
+        if (!result.Any())
+        {
+            throw new InvalidOperationException("Session creation validation response contains no errors");
+        }
+
+        return result;
+    }
+
+    private static async Task<IReadOnlySet<SessionCreationError>> ParseProblemAsync
+    (
+        HttpResponseMessage response,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var problemDetails = await response
+                                 .Content
+                                 .ReadFromJsonAsync<ProblemDetails>(cancellationToken)
+                             ??
+                             throw new InvalidOperationException("Session creation error response contains no ProblemDetails");
+
+        return problemDetails.Type switch
+        {
+            CreatureNotFoundProblemType => new HashSet<SessionCreationError>
+            {
+                SessionCreationError.CreatureNotFound
+            },
+            
+            WrongPasswordProblemType => new HashSet<SessionCreationError>
+            {
+                SessionCreationError.WrongPassword
+            },
+
+            _ => throw new InvalidOperationException($"Unknown session creation problem type: '{ problemDetails.Type }'")
+        };
     }
 }

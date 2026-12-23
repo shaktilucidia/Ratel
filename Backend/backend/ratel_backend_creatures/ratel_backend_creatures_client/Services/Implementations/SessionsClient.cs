@@ -15,7 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using ratel_backend_creatures_client.Services.Abstract;
+using ratel_backend_creatures_dtos.Sessions.DTOs;
 using ratel_backend_creatures_dtos.Sessions.Enums;
+using ratel_backend_creatures_dtos.Sessions.Extensions;
+using ratel_backend_creatures_dtos.Sessions.Requests;
 
 namespace ratel_backend_creatures_client.Services.Implementations;
 
@@ -24,7 +27,7 @@ public class SessionsClient
     HttpClient httpClient
 ) : ISessionsClient
 {
-    public Task
+    public async Task
     <
         (
             IReadOnlySet<SessionCreationError> errors,
@@ -39,6 +42,23 @@ public class SessionsClient
         CancellationToken cancellationToken
     )
     {
-        throw new NotImplementedException();
+        using var response = await httpClient
+            .PostAsJsonAsync
+            (
+                $"creatures/sessions/create",
+                new CreateSessionRequest()
+                {
+                    CreateSessionData = new CreateSessionRequestDto()
+                    {
+                        Login = login,
+                        Password = password
+                    }
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        
+        // Non-successful status codes are handled in ToSessionCreationResultAsync()
+        return await response.ToSessionCreationResultAsync(cancellationToken);
     }
 }
