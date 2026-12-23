@@ -62,6 +62,11 @@ public static class DependencyInjection
             client => SetupHttpClient(client, clientsOptions)
         );
         
+        services.AddHttpClient<ISessionsClient, SessionsClient>
+        (
+            client => SetupHttpClient(client, clientsOptions)
+        );
+        
         #endregion
 
         return services;

@@ -27,6 +27,7 @@ public interface IRegistrationClient
     /// Checks is login available
     /// </summary>
     /// <param name="login">Desired login</param>
+    /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>True if available</returns>
     Task<bool> IsLoginAvailableAsync
     (
@@ -39,6 +40,7 @@ public interface IRegistrationClient
     /// </summary>
     /// <param name="login">Login</param>
     /// <param name="password">Password</param>
+    /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>Registration errors or empty set if registration is successful</returns>
     Task<IReadOnlySet<RegistrationError>> RegisterAsync
     (
