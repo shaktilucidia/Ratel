@@ -14,7 +14,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-using System.Net.Http.Json;
 using System.Text.Json;
 using ratel_backend_creatures_client.Services.Abstract;
 using ratel_backend_creatures_dtos.Registration.DTOs;

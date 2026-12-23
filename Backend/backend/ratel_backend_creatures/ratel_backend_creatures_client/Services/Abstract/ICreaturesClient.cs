@@ -25,6 +25,7 @@ public interface ICreaturesClient
     /// Get creatures IDs by logins. If there is no creature for login, ID will be null
     /// </summary>
     /// <param name="logins">Logins collection</param>
+    /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>Dictionary Login->ID</returns>
     Task<IReadOnlyDictionary<string, Guid?>> GetIdsByLoginsAsync
     (
