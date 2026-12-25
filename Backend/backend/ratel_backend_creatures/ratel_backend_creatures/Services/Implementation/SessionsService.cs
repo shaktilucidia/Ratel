@@ -323,8 +323,6 @@ public class SessionsService
             );
         }
 
-        // TODO: Lock tables here
-
         var sessionInfo = await sessionsDao
             .GetSessionInfoAsync
             (

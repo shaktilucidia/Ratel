@@ -47,4 +47,21 @@ public interface ISessionsClient
         string password,
         CancellationToken cancellationToken = default
     );
+    
+    /// <summary>
+    /// Get current session info
+    /// </summary>
+    /// <returns>
+    /// Tuple with information on current session: creature ID, session ID, session valid till and access token
+    /// valid till
+    /// </returns>
+    Task
+    <
+        (
+            Guid creatureId,
+            Guid sessionId,
+            DateTime sessionValidTill,
+            DateTime accessTokenValidTill
+        )
+    > GetCurrentSessionInfoAsync(CancellationToken cancellationToken = default);
 }

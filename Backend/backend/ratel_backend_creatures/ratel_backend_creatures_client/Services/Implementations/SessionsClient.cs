@@ -14,11 +14,13 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Text.Json;
 using ratel_backend_creatures_client.Services.Abstract;
 using ratel_backend_creatures_dtos.Sessions.DTOs;
 using ratel_backend_creatures_dtos.Sessions.Enums;
 using ratel_backend_creatures_dtos.Sessions.Extensions;
 using ratel_backend_creatures_dtos.Sessions.Requests;
+using ratel_backend_creatures_dtos.Sessions.Responses;
 
 namespace ratel_backend_creatures_client.Services.Implementations;
 
@@ -60,5 +62,38 @@ public class SessionsClient
         
         // Non-successful status codes are handled in ToSessionCreationResultAsync()
         return await response.ToSessionCreationResultAsync(cancellationToken);
+    }
+
+    public async Task
+    <
+        (
+            Guid creatureId,
+            Guid sessionId,
+            DateTime sessionValidTill,
+            DateTime accessTokenValidTill
+        )
+    > GetCurrentSessionInfoAsync(CancellationToken cancellationToken)
+    {
+        using var response = await httpClient
+            .GetAsync
+            (
+                $"creatures/sessions/info",
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        
+        response.EnsureSuccessStatusCode();
+
+        var info = JsonSerializer
+            .Deserialize<SessionInfoResponse>(await response.Content.ReadAsStringAsync(cancellationToken))
+            !.SessionInfo;
+
+        return
+        (
+            info.CreatureId,
+            info.SessionId,
+            info.SessionValidTill,
+            info.AccessTokenValidTill
+        );
     }
 }

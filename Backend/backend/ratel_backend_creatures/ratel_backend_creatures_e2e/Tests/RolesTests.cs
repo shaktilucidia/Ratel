@@ -15,7 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using ratel_backend_creatures_dtos.Constants;
-using ratel_backend_creatures_e2e.Auxilliary;
+using ratel_shared_e2e.Auxiliary;
+using ratel_shared_e2e.Fixtures;
+using ratel_shared_e2e.Helpers;
 using Shouldly;
 
 namespace ratel_backend_creatures_e2e.Tests;
@@ -34,30 +36,27 @@ public class RolesTests
     [Fact]
     public async Task RegisteredCreatureMustHaveAtLeastUserRole()
     {
+        await using var emptySession = fixture.UseSession();
+        
         #region Arrange
 
-            var creatureLogin = LoginsHelper.GenerateLogin();
+            var creature = await fixture.RegisterCreature();
         
         #endregion
         
         #region Act
-
-            await fixture.RegistrationClient.RegisterAsync
-            (
-                creatureLogin, PasswordsHelper.GeneratePassword()
-            );
-
-            var creatureId = (await fixture.CreaturesClient.GetIdsByLoginsAsync
+        
+            var creatureId = (await emptySession.CreaturesClient.GetIdsByLoginsAsync
             (
                 [
-                    creatureLogin
+                    creature.login
                 ]
             ))
             .Single()
             .Value!
             .Value;
 
-            var creaturesRoles = await fixture.RolesClient.GetRolesByCreaturesIdsAsync
+            var creaturesRoles = await emptySession.RolesClient.GetRolesByCreaturesIdsAsync
             (
                 [
                     creatureId

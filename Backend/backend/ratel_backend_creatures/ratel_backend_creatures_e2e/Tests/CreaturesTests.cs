@@ -15,7 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using ratel_backend_creatures_dtos.Constants;
-using ratel_backend_creatures_e2e.Auxilliary;
+using ratel_shared_e2e.Fixtures;
+using ratel_shared_e2e.Helpers;
 using Shouldly;
 
 namespace ratel_backend_creatures_e2e.Tests;
@@ -42,12 +43,14 @@ public class CreaturesTests
         
         #region Act
 
-            await fixture.RegistrationClient.RegisterAsync
+            await using var emptySession = fixture.UseSession();
+        
+            await emptySession.RegistrationClient.RegisterAsync
             (
                 creatureLogin, PasswordsHelper.GeneratePassword()
             );
 
-            var loginsToIds = await fixture.CreaturesClient.GetIdsByLoginsAsync
+            var loginsToIds = await emptySession.CreaturesClient.GetIdsByLoginsAsync
             (
                 [
                     creatureLogin
@@ -81,12 +84,14 @@ public class CreaturesTests
         
         #region Act
 
-            await fixture.RegistrationClient.RegisterAsync
+            await using var emptySession = fixture.UseSession();
+        
+            await emptySession.RegistrationClient.RegisterAsync
             (
                 knownCreatureLogin, PasswordsHelper.GeneratePassword()
             );
 
-            var loginsToIds = await fixture.CreaturesClient.GetIdsByLoginsAsync
+            var loginsToIds = await emptySession.CreaturesClient.GetIdsByLoginsAsync
             (
                 [
                     knownCreatureLogin, unknownCreatureLogin
@@ -115,9 +120,11 @@ public class CreaturesTests
     [Fact]
     public async Task AdministrativeAccountMustExistAndHaveRequiredRoles()
     {
+        await using var emptySession = fixture.UseSession();
+        
         #region Act - Get accounts
 
-            var administrativeAccountsIds = await fixture
+            var administrativeAccountsIds = await emptySession
                 .CreaturesClient
                 .GetIdsByLoginsAsync
                 (
@@ -146,7 +153,7 @@ public class CreaturesTests
         
         #region Act - Get roles
         
-            var assignedRoles = await fixture
+            var assignedRoles = await emptySession
                 .RolesClient
                 .GetRolesByCreaturesIdsAsync
                 (

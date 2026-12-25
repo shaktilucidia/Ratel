@@ -15,7 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using ratel_backend_creatures_dtos.Registration.Enums;
-using ratel_backend_creatures_e2e.Auxilliary;
+using ratel_shared_e2e.Auxiliary;
+using ratel_shared_e2e.Fixtures;
+using ratel_shared_e2e.Helpers;
 using Shouldly;
 
 namespace ratel_backend_creatures_e2e.Tests;
@@ -36,7 +38,9 @@ public class RegistrationTests
     {
         #region Act
 
-            var isAvailable = await fixture.RegistrationClient.IsLoginAvailableAsync(LoginsHelper.GenerateUniqueLogin());
+            await using var emptySession = fixture.UseSession();
+        
+            var isAvailable = await emptySession.RegistrationClient.IsLoginAvailableAsync(LoginsHelper.GenerateUniqueLogin());
 
         #endregion
 
@@ -53,17 +57,17 @@ public class RegistrationTests
     [Fact]
     public async Task UnavailableLoginMustBeUnavailable()
     {
+        await using var emptySession = fixture.UseSession();
+        
         #region Arrange
-
-            var unavailableLogin = LoginsHelper.GenerateUniqueLogin();
-
-            await fixture.RegistrationClient.RegisterAsync(unavailableLogin, PasswordsHelper.GenerateCorrectPassword());
+        
+            var creature = await fixture.RegisterCreature();
 
         #endregion
 
         #region Act
 
-            var isAvailable = await fixture.RegistrationClient.IsLoginAvailableAsync(unavailableLogin);
+            var isAvailable = await emptySession.RegistrationClient.IsLoginAvailableAsync(creature.login);
 
         #endregion
 
@@ -82,9 +86,11 @@ public class RegistrationTests
     [InlineData(true)]
     public async Task EmptyLoginMustProduceValidationError(bool isUseCorrectPassword)
     {
+        await using var emptySession = fixture.UseSession();
+        
         #region Act
 
-            var registrationErrors = await fixture.RegistrationClient.RegisterAsync
+            var registrationErrors = await emptySession.RegistrationClient.RegisterAsync
             (
                 string.Empty,
                 PasswordsHelper.GeneratePassword(isUseCorrectPassword)
@@ -107,9 +113,11 @@ public class RegistrationTests
     [InlineData(true)]
     public async Task EmptyPasswordMustProduceValidationError(bool isUseCorrectLogin)
     {
+        await using var emptySession = fixture.UseSession();
+        
         #region Act
 
-            var registrationErrors = await fixture.RegistrationClient.RegisterAsync
+            var registrationErrors = await emptySession.RegistrationClient.RegisterAsync
             (
                 LoginsHelper.GenerateLogin(isUseCorrectLogin), string.Empty
             );
@@ -131,9 +139,11 @@ public class RegistrationTests
     [InlineData(true)]
     public async Task WeakPasswordMustProduceValidationError(bool isUseCorrectLogin)
     {
+        await using var emptySession = fixture.UseSession();
+        
         #region Act
 
-            var registrationErrors = await fixture.RegistrationClient.RegisterAsync
+            var registrationErrors = await emptySession.RegistrationClient.RegisterAsync
             (
                 LoginsHelper.GenerateLogin(isUseCorrectLogin),
                 PasswordsHelper.GeneratePassword(false)
@@ -154,9 +164,11 @@ public class RegistrationTests
     [Fact]
     public async Task RegistrationMustBeSuccessful()
     {
+        await using var emptySession = fixture.UseSession();
+        
         #region Act
 
-            var registrationErrors = await fixture.RegistrationClient.RegisterAsync
+            var registrationErrors = await emptySession.RegistrationClient.RegisterAsync
             (
                 LoginsHelper.GenerateLogin(), PasswordsHelper.GeneratePassword()
             );

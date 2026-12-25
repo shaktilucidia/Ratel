@@ -31,6 +31,11 @@ public abstract class ApiFixtureBase : IAsyncLifetime
     /// </summary>
     protected IServiceProvider ServicesProvider { get; private set; } = null!;
 
+    /// <summary>
+    /// Common settings
+    /// </summary>
+    protected CommonSettings CommonSettings { get; private set; } = null!;
+
     public Task InitializeAsync()
     {
         var configuration = new ConfigurationBuilder()
@@ -47,13 +52,12 @@ public abstract class ApiFixtureBase : IAsyncLifetime
         .GetSection(nameof(CommonSettings))
         .Get<CommonSettings>();
 
-        _ = commonSettings ?? throw new ArgumentNullException(nameof(commonSettings), "Common E2E settings aren't specified");
+        CommonSettings = commonSettings ?? throw new ArgumentNullException(nameof(commonSettings), "Common E2E settings aren't specified");
 
         ConfigureServices
         (
             services,
-            configuration,
-            commonSettings
+            configuration
         );
 
         ServicesProvider = services.BuildServiceProvider();
@@ -64,8 +68,7 @@ public abstract class ApiFixtureBase : IAsyncLifetime
     protected abstract void ConfigureServices
     (
         IServiceCollection services,
-        IConfiguration configuration,
-        CommonSettings commonSettings
+        IConfiguration configuration
     );
 
     public async Task DisposeAsync()

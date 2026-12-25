@@ -14,8 +14,11 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-using ratel_backend_creatures_e2e.Auxilliary;
 using ratel_shared_auxiliary.Services.Abstract;
+using ratel_shared_auxiliary.Validators;
+using ratel_shared_e2e.Auxiliary;
+using ratel_shared_e2e.Fixtures;
+using ratel_shared_e2e.Helpers;
 using Shouldly;
 
 namespace ratel_backend_creatures_e2e.Tests;
@@ -34,23 +37,17 @@ public class SessionsTests
     [Fact]
     public async Task SessionCreationMustBeSuccessful()
     {
-        #region Arrange
+        await using var emptySession = fixture.UseSession();
         
-            var login = LoginsHelper.GenerateLogin();
-            var password = PasswordsHelper.GeneratePassword();
-            
-            var registrationErrors = await fixture.RegistrationClient.RegisterAsync
-            (
-                login, password
-            );
-            
-            registrationErrors.ShouldBeEmpty();
+        #region Arrange
+
+        var creature = await fixture.RegisterCreature();
         
         #endregion
         
         #region Act
 
-            var session = await fixture.SessionsClient.CreateSessionAsync(login, password);
+            var session = await emptySession.SessionsClient.CreateSessionAsync(creature.login, creature.password);
 
         #endregion
 
@@ -61,6 +58,40 @@ public class SessionsTests
             session.accessToken.ShouldNotBeNullOrWhiteSpace();
             session.accessTokenExpiration.ShouldNotBeNull();
             session.accessTokenExpiration.Value.ShouldBeGreaterThan(fixture.TimeProvider.GetNow());
+
+        #endregion
+    }
+
+    /// <summary>
+    /// We must be able to create session and get its info
+    /// </summary>
+    [Fact]
+    public async Task GetSessionInfoMustBeSuccessful()
+    {
+        await using var emptySession = fixture.UseSession();
+        
+        #region Arrange
+
+            var creature = await fixture.RegisterCreature();
+            var sessionInfo = await emptySession.SessionsClient.CreateSessionAsync(creature.login, creature.password);
+            var session = fixture.UseSession(sessionInfo.accessToken!);
+        
+        #endregion
+        
+        #region Act
+
+            var info = await session.SessionsClient.GetCurrentSessionInfoAsync();
+
+        #endregion
+        
+        #region Assert
+
+            var now = fixture.TimeProvider.GetNow();
+        
+            GuidsValidator.MustBeNonEmpty(info.creatureId);
+            GuidsValidator.MustBeNonEmpty(info.sessionId);
+            info.sessionValidTill.ShouldBeGreaterThan(now);
+            info.accessTokenValidTill.ShouldBeGreaterThan(now);
 
         #endregion
     }

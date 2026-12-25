@@ -14,17 +14,16 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Net.Http.Headers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ratel_backend_creatures_client;
-using ratel_backend_creatures_client.Services.Abstract;
 using ratel_shared_auxiliary.Helpers;
 using ratel_shared_auxiliary.Models.Settings;
 using ratel_shared_auxiliary.Services.Abstract;
-using ratel_shared_e2e;
-using ratel_shared_e2e.Models.Settings;
+using ratel_shared_e2e.Auxiliary;
 
-namespace ratel_backend_creatures_e2e.Auxilliary;
+namespace ratel_shared_e2e.Fixtures;
 
 /// <summary>
 /// Clients and settings are here
@@ -37,28 +36,23 @@ public sealed class ApiFixture : ApiFixtureBase
     
     #endregion
     
-    #region Clients
-
-        public IRegistrationClient RegistrationClient => ServicesProvider.GetRequiredService<IRegistrationClient>();
-        public ICreaturesClient CreaturesClient => ServicesProvider.GetRequiredService<ICreaturesClient>();
-        public IRolesClient RolesClient => ServicesProvider.GetRequiredService<IRolesClient>();
-        public ISessionsClient SessionsClient => ServicesProvider.GetRequiredService<ISessionsClient>();
-
-    #endregion
-    
     #region Dependencies
     
         public ITimeProvider TimeProvider => ServicesProvider.GetRequiredService<ITimeProvider>();
     
     #endregion
-
-    protected override void ConfigureServices
-    (
-        IServiceCollection services,
-        IConfiguration configuration,
-        CommonSettings commonSettings
-    )
+    
+    /// <summary>
+    /// Make requests in this session
+    /// </summary>
+    /// <param name="accessToken">Creature's access token. If empty string then session will be non-authenticated</param>
+    /// <returns>
+    /// Session with set up clients
+    /// </returns>
+    public CreatureSession UseSession(string accessToken = "")
     {
+        var services = new ServiceCollection();
+
         services.AddRatelBackendCreaturesClients
         (
             options
@@ -66,14 +60,38 @@ public sealed class ApiFixture : ApiFixtureBase
             {
                 options.BaseUrl = Environment.GetEnvironmentVariable("E2E_BASE_URL")
                                   ??
-                                  commonSettings.BaseUrl
+                                  CommonSettings.BaseUrl
                                   ??
                                   throw new InvalidOperationException("E2E base URL is not configured");
 
-                options.Timeout = commonSettings.Timeout;
+                options.Timeout = CommonSettings.Timeout;
             }
         );
-        
+
+        services.ConfigureHttpClientDefaults
+        (
+            builder => builder.ConfigureHttpClient
+            (
+                client
+                =>
+                {
+                    if (!string.IsNullOrWhiteSpace(accessToken))
+                    {
+                        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);    
+                    }
+                }
+            )
+        );
+
+        return new CreatureSession(services.BuildServiceProvider());
+    }
+
+    protected override void ConfigureServices
+    (
+        IServiceCollection services,
+        IConfiguration configuration
+    )
+    {
         #region Settings
         
             DiHelper.RegisterSettings<AdministratorAccountSettings>(services, configuration);
