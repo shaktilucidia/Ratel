@@ -40,10 +40,8 @@ public static class CreaturesHelper
     {
         var login = LoginsHelper.GenerateLogin();
         var password = PasswordsHelper.GeneratePassword();
-
-        await using var emptySession = fixture.UseSession();
         
-        (await emptySession.RegistrationClient.RegisterAsync
+        (await fixture.UnauthenticatedSession.RegistrationClient.RegisterAsync
         (
             login, password
         )).ShouldBeEmpty();

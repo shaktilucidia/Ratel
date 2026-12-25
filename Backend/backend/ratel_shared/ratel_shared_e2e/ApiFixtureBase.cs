@@ -71,7 +71,7 @@ public abstract class ApiFixtureBase : IAsyncLifetime
         IConfiguration configuration
     );
 
-    public async Task DisposeAsync()
+    public virtual async Task DisposeAsync()
     {
         if (ServicesProvider is IAsyncDisposable asyncDisposable)
         {

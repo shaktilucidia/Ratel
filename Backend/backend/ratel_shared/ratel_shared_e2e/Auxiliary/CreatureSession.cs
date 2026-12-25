@@ -16,13 +16,14 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using ratel_backend_creatures_client.Services.Abstract;
+using ratel_shared_e2e.Sessions.Abstract;
 
 namespace ratel_shared_e2e.Auxiliary;
 
 /// <summary>
 /// Container with creature's session
 /// </summary>
-public class CreatureSession(ServiceProvider provider) : IAsyncDisposable
+public class CreatureSession(ServiceProvider provider) : ICreatureSession, IAsyncDisposable
 {
     #region Clients
 
@@ -32,9 +33,15 @@ public class CreatureSession(ServiceProvider provider) : IAsyncDisposable
         public ISessionsClient SessionsClient => provider.GetRequiredService<ISessionsClient>();
 
     #endregion
-
-    public ValueTask DisposeAsync()
+    
+    public async ValueTask DisposeAsync()
     {
-        return provider.DisposeAsync();
+        await DisposeAsyncCore().ConfigureAwait(false);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual async ValueTask DisposeAsyncCore()
+    {
+        await provider.DisposeAsync().ConfigureAwait(false);
     }
 }

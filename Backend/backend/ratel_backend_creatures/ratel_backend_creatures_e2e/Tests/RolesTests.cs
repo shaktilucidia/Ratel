@@ -36,8 +36,6 @@ public class RolesTests
     [Fact]
     public async Task RegisteredCreatureMustHaveAtLeastUserRole()
     {
-        await using var emptySession = fixture.UseSession();
-        
         #region Arrange
 
             var creature = await fixture.RegisterCreature();
@@ -46,22 +44,28 @@ public class RolesTests
         
         #region Act
         
-            var creatureId = (await emptySession.CreaturesClient.GetIdsByLoginsAsync
-            (
-                [
-                    creature.login
-                ]
-            ))
-            .Single()
-            .Value!
-            .Value;
+            var creatureId = (await fixture
+                    .UnauthenticatedSession
+                    .CreaturesClient
+                    .GetIdsByLoginsAsync
+                    (
+                        [
+                            creature.login
+                        ]
+                    ))
+                    .Single()
+                    .Value!
+                    .Value;
 
-            var creaturesRoles = await emptySession.RolesClient.GetRolesByCreaturesIdsAsync
-            (
-                [
-                    creatureId
-                ]
-            );
+            var creaturesRoles = await fixture
+                .UnauthenticatedSession
+                .RolesClient
+                .GetRolesByCreaturesIdsAsync
+                (
+                    [
+                        creatureId
+                    ]
+                );
             
         #endregion
 

@@ -35,4 +35,8 @@
       <ProjectReference Include="..\ratel_shared_auxiliary\ratel_shared_auxiliary.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Folder Include="Sessions\Implementations\" />
+    </ItemGroup>
+
 </Project>

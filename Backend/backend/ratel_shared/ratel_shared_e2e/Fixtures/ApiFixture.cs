@@ -22,6 +22,7 @@ using ratel_shared_auxiliary.Helpers;
 using ratel_shared_auxiliary.Models.Settings;
 using ratel_shared_auxiliary.Services.Abstract;
 using ratel_shared_e2e.Auxiliary;
+using ratel_shared_e2e.Sessions.Abstract;
 
 namespace ratel_shared_e2e.Fixtures;
 
@@ -39,6 +40,18 @@ public sealed class ApiFixture : ApiFixtureBase
     #region Dependencies
     
         public ITimeProvider TimeProvider => ServicesProvider.GetRequiredService<ITimeProvider>();
+    
+    #endregion
+    
+    #region Unauthenticated session
+    
+        public ICreatureSession UnauthenticatedSession => LazyInitializer.EnsureInitialized
+        (
+            ref _unauthenticatedSession,
+            () => UseSession()
+        );
+    
+        private CreatureSession? _unauthenticatedSession;
     
     #endregion
     
@@ -103,5 +116,15 @@ public sealed class ApiFixture : ApiFixtureBase
         services.AddSingleton<ITimeProvider, ratel_shared_auxiliary.Services.Implementations.TimeProvider>();
 
         #endregion
+    }
+
+    public override async Task DisposeAsync()
+    {
+        if (_unauthenticatedSession is not null)
+        {
+            await _unauthenticatedSession.DisposeAsync().ConfigureAwait(false);
+        }
+
+        await base.DisposeAsync().ConfigureAwait(false);
     }
 }

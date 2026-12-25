@@ -37,10 +37,11 @@ public class RegistrationTests
     public async Task AvailableLoginMustBeAvailable()
     {
         #region Act
-
-            await using var emptySession = fixture.UseSession();
         
-            var isAvailable = await emptySession.RegistrationClient.IsLoginAvailableAsync(LoginsHelper.GenerateUniqueLogin());
+            var isAvailable = await fixture
+                .UnauthenticatedSession
+                .RegistrationClient
+                .IsLoginAvailableAsync(LoginsHelper.GenerateUniqueLogin());
 
         #endregion
 
@@ -57,8 +58,6 @@ public class RegistrationTests
     [Fact]
     public async Task UnavailableLoginMustBeUnavailable()
     {
-        await using var emptySession = fixture.UseSession();
-        
         #region Arrange
         
             var creature = await fixture.RegisterCreature();
@@ -67,7 +66,10 @@ public class RegistrationTests
 
         #region Act
 
-            var isAvailable = await emptySession.RegistrationClient.IsLoginAvailableAsync(creature.login);
+            var isAvailable = await fixture
+                .UnauthenticatedSession
+                .RegistrationClient
+                .IsLoginAvailableAsync(creature.login);
 
         #endregion
 
@@ -86,15 +88,16 @@ public class RegistrationTests
     [InlineData(true)]
     public async Task EmptyLoginMustProduceValidationError(bool isUseCorrectPassword)
     {
-        await using var emptySession = fixture.UseSession();
-        
         #region Act
 
-            var registrationErrors = await emptySession.RegistrationClient.RegisterAsync
-            (
-                string.Empty,
-                PasswordsHelper.GeneratePassword(isUseCorrectPassword)
-            );
+            var registrationErrors = await fixture
+                .UnauthenticatedSession
+                .RegistrationClient
+                .RegisterAsync
+                (
+                    string.Empty,
+                    PasswordsHelper.GeneratePassword(isUseCorrectPassword)
+                );
 
         #endregion
 
@@ -113,14 +116,16 @@ public class RegistrationTests
     [InlineData(true)]
     public async Task EmptyPasswordMustProduceValidationError(bool isUseCorrectLogin)
     {
-        await using var emptySession = fixture.UseSession();
-        
         #region Act
 
-            var registrationErrors = await emptySession.RegistrationClient.RegisterAsync
-            (
-                LoginsHelper.GenerateLogin(isUseCorrectLogin), string.Empty
-            );
+            var registrationErrors = await fixture
+                .UnauthenticatedSession
+                .RegistrationClient
+                .RegisterAsync
+                (
+                    LoginsHelper.GenerateLogin(isUseCorrectLogin),
+                    string.Empty
+                );
 
         #endregion
 
@@ -139,15 +144,16 @@ public class RegistrationTests
     [InlineData(true)]
     public async Task WeakPasswordMustProduceValidationError(bool isUseCorrectLogin)
     {
-        await using var emptySession = fixture.UseSession();
-        
         #region Act
 
-            var registrationErrors = await emptySession.RegistrationClient.RegisterAsync
-            (
-                LoginsHelper.GenerateLogin(isUseCorrectLogin),
-                PasswordsHelper.GeneratePassword(false)
-            );
+            var registrationErrors = await fixture
+                .UnauthenticatedSession
+                .RegistrationClient
+                .RegisterAsync
+                (
+                    LoginsHelper.GenerateLogin(isUseCorrectLogin),
+                    PasswordsHelper.GeneratePassword(false)
+                );
 
         #endregion
 
@@ -164,14 +170,16 @@ public class RegistrationTests
     [Fact]
     public async Task RegistrationMustBeSuccessful()
     {
-        await using var emptySession = fixture.UseSession();
-        
         #region Act
 
-            var registrationErrors = await emptySession.RegistrationClient.RegisterAsync
-            (
-                LoginsHelper.GenerateLogin(), PasswordsHelper.GeneratePassword()
-            );
+            var registrationErrors = await fixture
+                .UnauthenticatedSession
+                .RegistrationClient
+                .RegisterAsync
+                (
+                    LoginsHelper.GenerateLogin(),
+                    PasswordsHelper.GeneratePassword()
+                );
 
         #endregion
 

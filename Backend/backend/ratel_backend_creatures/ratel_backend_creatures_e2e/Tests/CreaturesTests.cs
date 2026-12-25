@@ -42,20 +42,21 @@ public class CreaturesTests
         #endregion
         
         #region Act
-
-            await using var emptySession = fixture.UseSession();
         
-            await emptySession.RegistrationClient.RegisterAsync
+            await fixture.UnauthenticatedSession.RegistrationClient.RegisterAsync
             (
                 creatureLogin, PasswordsHelper.GeneratePassword()
             );
 
-            var loginsToIds = await emptySession.CreaturesClient.GetIdsByLoginsAsync
-            (
-                [
-                    creatureLogin
-                ]
-            );
+            var loginsToIds = await fixture
+                .UnauthenticatedSession.
+                CreaturesClient
+                .GetIdsByLoginsAsync
+                (
+                    [
+                        creatureLogin
+                    ]
+                );
 
         #endregion
 
@@ -83,20 +84,24 @@ public class CreaturesTests
         #endregion
         
         #region Act
-
-            await using var emptySession = fixture.UseSession();
         
-            await emptySession.RegistrationClient.RegisterAsync
-            (
-                knownCreatureLogin, PasswordsHelper.GeneratePassword()
-            );
+            await fixture
+                .UnauthenticatedSession
+                .RegistrationClient
+                .RegisterAsync
+                (
+                    knownCreatureLogin, PasswordsHelper.GeneratePassword()
+                );
 
-            var loginsToIds = await emptySession.CreaturesClient.GetIdsByLoginsAsync
-            (
-                [
-                    knownCreatureLogin, unknownCreatureLogin
-                ]
-            );
+            var loginsToIds = await fixture
+                .UnauthenticatedSession
+                .CreaturesClient
+                .GetIdsByLoginsAsync
+                (
+                    [
+                        knownCreatureLogin, unknownCreatureLogin
+                    ]
+                );
 
         #endregion
 
@@ -120,11 +125,11 @@ public class CreaturesTests
     [Fact]
     public async Task AdministrativeAccountMustExistAndHaveRequiredRoles()
     {
-        await using var emptySession = fixture.UseSession();
         
         #region Act - Get accounts
 
-            var administrativeAccountsIds = await emptySession
+            var administrativeAccountsIds = await fixture
+                .UnauthenticatedSession
                 .CreaturesClient
                 .GetIdsByLoginsAsync
                 (
@@ -153,7 +158,8 @@ public class CreaturesTests
         
         #region Act - Get roles
         
-            var assignedRoles = await emptySession
+            var assignedRoles = await fixture
+                .UnauthenticatedSession
                 .RolesClient
                 .GetRolesByCreaturesIdsAsync
                 (

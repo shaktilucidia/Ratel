@@ -37,17 +37,18 @@ public class SessionsTests
     [Fact]
     public async Task SessionCreationMustBeSuccessful()
     {
-        await using var emptySession = fixture.UseSession();
-        
         #region Arrange
 
-        var creature = await fixture.RegisterCreature();
+            var creature = await fixture.RegisterCreature();
         
         #endregion
         
         #region Act
 
-            var session = await emptySession.SessionsClient.CreateSessionAsync(creature.login, creature.password);
+            var session = await fixture
+                .UnauthenticatedSession
+                .SessionsClient
+                .CreateSessionAsync(creature.login, creature.password);
 
         #endregion
 
@@ -68,12 +69,15 @@ public class SessionsTests
     [Fact]
     public async Task GetSessionInfoMustBeSuccessful()
     {
-        await using var emptySession = fixture.UseSession();
-        
         #region Arrange
 
             var creature = await fixture.RegisterCreature();
-            var sessionInfo = await emptySession.SessionsClient.CreateSessionAsync(creature.login, creature.password);
+            
+            var sessionInfo = await fixture
+                .UnauthenticatedSession
+                .SessionsClient
+                .CreateSessionAsync(creature.login, creature.password);
+            
             var session = fixture.UseSession(sessionInfo.accessToken!);
         
         #endregion
