@@ -18,6 +18,11 @@ using Microsoft.Extensions.DependencyInjection;
 using ratel_backend_creatures_client.Models.Options;
 using ratel_backend_creatures_client.Services.Abstract;
 using ratel_backend_creatures_client.Services.Implementations;
+using ratel_backend_creatures_dtos.Sessions.Codecs.Abstract;
+using ratel_backend_creatures_dtos.Sessions.Codecs.Implementations;
+using ratel_shared_auxiliary.Serializers.JSON;
+using ratel_shared_auxiliary.Services.Abstract;
+using ratel_shared_auxiliary.Services.Implementations;
 
 namespace ratel_backend_creatures_client;
 
@@ -43,10 +48,21 @@ public static class DependencyInjection
             Timeout = -1
         };
         
+        #region Singletons
+        
+            services.AddSingleton<IJsonSerializer, CustomJsonSerializer>();
+            services.AddSingleton(clientsOptions);
+        
+            #region Codecs
+
+                services.AddSingleton<ISessionCreationResultCodec, SessionCreationResultCodec>();
+        
+            #endregion
+        
+        #endregion
+        
         configureClients(clientsOptions);
-
-        services.AddSingleton(clientsOptions);
-
+        
         services.AddHttpClient<IRegistrationClient, RegistrationClient>
         (
             client => SetupHttpClient(client, clientsOptions)

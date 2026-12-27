@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Net;
 using ratel_backend_creatures_dtos.Sessions.Enums;
 using ratel_shared_auxiliary.Validators;
 using ratel_shared_e2e.Auxiliary;
@@ -176,10 +177,45 @@ public class SessionsTests
     }
 
     /// <summary>
-    /// We must be able to create session and get its info
+    /// Get session info must produce exception if not authenticated
     /// </summary>
     [Fact]
-    public async Task GetSessionInfoMustBeSuccessful()
+    public async Task GetSessionInfoMustProduceExceptionIfNotAuthenticated()
+    {
+        #region Arrange
+
+            var creature = await fixture.RegisterCreature();
+                
+            await fixture
+                .UnauthenticatedSession
+                .SessionsClient
+                .CreateSessionAsync(creature.login, creature.password);
+        
+        #endregion
+        
+        #region Act
+
+            var act = fixture
+                .UnauthenticatedSession
+                .SessionsClient
+                .GetCurrentSessionInfoAsync();
+
+        #endregion
+        
+        #region Assert
+        
+            var exception = await act.ShouldThrowAsync<HttpRequestException>();
+            
+            exception.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        
+        #endregion
+    }
+    
+    /// <summary>
+    /// Get session info must produce correct answer if authenticated
+    /// </summary>
+    [Fact]
+    public async Task GetSessionInfoMustBeSuccessfulIfAuthenticated()
     {
         #region Arrange
 
@@ -196,7 +232,9 @@ public class SessionsTests
         
         #region Act
 
-            var info = await session.SessionsClient.GetCurrentSessionInfoAsync();
+            var info = await session
+                .SessionsClient
+                .GetCurrentSessionInfoAsync();
 
         #endregion
         
@@ -208,6 +246,101 @@ public class SessionsTests
             GuidsValidator.MustBeNonEmpty(info.sessionId);
             info.sessionValidTill.ShouldBeGreaterThan(now);
             info.accessTokenValidTill.ShouldBeGreaterThan(now);
+
+        #endregion
+    }
+    
+    /// <summary>
+    /// Get sessions list must produce exception if not authenticated
+    /// </summary>
+    [Fact]
+    public async Task GetSessionsListMustProduceExceptionIfNotAuthenticated()
+    {
+        #region Arrange
+
+            var creature = await fixture.RegisterCreature();
+                
+            await fixture
+                .UnauthenticatedSession
+                .SessionsClient
+                .CreateSessionAsync(creature.login, creature.password);
+        
+        #endregion
+        
+        #region Act
+
+            var task = fixture
+                .UnauthenticatedSession
+                .SessionsClient
+                .ListCreatureSessionsAsync();
+
+        #endregion
+        
+        #region Assert
+
+            await task.RunAndExpectHttpError(HttpStatusCode.Unauthorized);
+
+        #endregion
+    }
+    
+    /// <summary>
+    /// Get sessions list must produce correct result if authenticated
+    /// </summary>
+    [Fact]
+    public async Task GetSessionsListMustBeSuccessfulIfAuthenticated()
+    {
+        #region Arrange
+
+            var creature = await fixture.RegisterCreature();
+
+            var accessTokens = new Dictionary<string, string>();
+
+            const int sessionsCount = 10;
+            
+            var sessionCreatedAfter = fixture.TimeProvider.GetNow();
+            
+            for (var sn = 0; sn < sessionsCount; sn++)
+            {
+                accessTokens.TryAdd
+                (
+                    $"session { sn }",
+                    (
+                        await fixture
+                            .UnauthenticatedSession
+                            .SessionsClient
+                            .CreateSessionAsync(creature.login, creature.password)
+                    )
+                    .accessToken!
+                );    
+            }
+            
+        #endregion
+        
+        #region Act
+
+            var list = await fixture
+                .UseSession(accessTokens.First().Value)
+                .SessionsClient
+                .ListCreatureSessionsAsync();
+
+        #endregion
+        
+        #region Assert
+
+            var now = fixture.TimeProvider.GetNow();
+        
+            list.ShouldNotBeEmpty();
+            list.Count.ShouldBe(sessionsCount);
+
+            foreach (var s in list)
+            {
+                s.id.ShouldNotBe(Guid.Empty);
+                s.isExpired.ShouldBe(false);
+                s.isRevoked.ShouldBe(false);
+                s.lastActivityTime.ShouldBeGreaterThanOrEqualTo(sessionCreatedAfter);
+                s.lastActivityTime.ShouldBeLessThanOrEqualTo(now);
+                s.lastActivityDeviceInfo.ShouldNotBeEmpty();
+            }
 
         #endregion
     }

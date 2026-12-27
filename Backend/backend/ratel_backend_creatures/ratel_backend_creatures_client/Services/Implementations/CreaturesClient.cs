@@ -18,12 +18,14 @@ using System.Text.Json;
 using ratel_backend_creatures_client.Services.Abstract;
 using ratel_backend_creatures_dtos.Roles.Requests;
 using ratel_backend_creatures_dtos.Roles.Responses;
+using ratel_shared_auxiliary.Services.Abstract;
 
 namespace ratel_backend_creatures_client.Services.Implementations;
 
 public class CreaturesClient
 (
-    HttpClient httpClient
+    HttpClient httpClient,
+    IJsonSerializer jsonSerializer
 ) : ICreaturesClient
 {
     public async Task<IReadOnlyDictionary<string, Guid?>> GetIdsByLoginsAsync
@@ -46,8 +48,7 @@ public class CreaturesClient
 
         response.EnsureSuccessStatusCode();
 
-        return JsonSerializer
-            .Deserialize<GetCreaturesIdsByLoginsResponse>(await response.Content.ReadAsStringAsync(cancellationToken))!
+        return (await jsonSerializer.ReadAndDeserializeAsync<GetCreaturesIdsByLoginsResponse>(response.Content, cancellationToken))
             .CreaturesIds
             .ToDictionary
             (

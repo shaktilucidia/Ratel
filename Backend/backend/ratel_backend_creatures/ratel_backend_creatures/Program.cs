@@ -27,6 +27,8 @@ using Npgsql;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using ratel_backend_creatures_dtos.Sessions.Codecs.Abstract;
+using ratel_backend_creatures_dtos.Sessions.Codecs.Implementations;
 using ratel_backend_creatures.Constants;
 using ratel_backend_creatures.CustomImplementations;
 using ratel_backend_creatures.DAO.Contexts;
@@ -41,7 +43,9 @@ using ratel_backend_creatures.Services.Implementation;
 using ratel_shared_auxiliary.Helpers;
 using ratel_shared_auxiliary.Models.Settings;
 using ratel_shared_auxiliary.Serializers;
+using ratel_shared_auxiliary.Serializers.JSON;
 using ratel_shared_auxiliary.Services.Abstract;
+using ratel_shared_auxiliary.Services.Implementations;
 using ratel_shared_auxiliary.UoW.Abstract;
 using ratel_shared_auxiliary.UoW.Implementations;
 using Serilog;
@@ -115,9 +119,16 @@ var builder = WebApplication.CreateBuilder(cleanedFromModeArgs);
 
     #region Singletions
 
+        builder.Services.AddSingleton<IJsonSerializer, CustomJsonSerializer>();
         builder.Services.AddSingleton<ITimeProvider, ratel_shared_auxiliary.Services.Implementations.TimeProvider>();
         builder.Services.AddSingleton<IAccessTokensService, AccessTokensService>();
         builder.Services.AddSingleton<AccessTokensSigningKey>();
+    
+        #region Codecs
+
+            builder.Services.AddSingleton<ISessionCreationResultCodec, SessionCreationResultCodec>();
+    
+        #endregion
     
     #endregion
 

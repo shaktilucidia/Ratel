@@ -16,6 +16,8 @@
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ratel_backend_creatures_dtos.Sessions.Codecs;
+using ratel_backend_creatures_dtos.Sessions.Codecs.Abstract;
 using ratel_backend_creatures_dtos.Sessions.DTOs;
 using ratel_backend_creatures_dtos.Sessions.Extensions;
 using ratel_backend_creatures_dtos.Sessions.Requests;
@@ -33,7 +35,8 @@ namespace ratel_backend_creatures.Controllers;
 [ApiController]
 public class SessionsController
 (
-    ISessionsService sessionsService
+    ISessionsService sessionsService,
+    ISessionCreationResultCodec sessionCreationResultCodec
 ) : RatelControllerBase
 {
     /// <summary>
@@ -57,16 +60,16 @@ public class SessionsController
             RequestSource, 
             UserAgent,
             cancellationToken
-        ); 
-        
-        return this
-            .ToActionResult
-            (
-                result.errors,
-                result.refreshToken,
-                result.accessToken,
-                result.accessTokenExpiration
-            );
+        );
+
+        return sessionCreationResultCodec.ToActionResult
+        (
+            this,
+            result.errors,
+            result.refreshToken,
+            result.accessToken,
+            result.accessTokenExpiration
+        );
     }
     
     /// <summary>

@@ -17,18 +17,22 @@
 using System.Net;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using ratel_backend_creatures_dtos.Registration.Enums;
+using ratel_backend_creatures_dtos.Sessions.Codecs.Abstract;
 using ratel_backend_creatures_dtos.Sessions.DTOs;
 using ratel_backend_creatures_dtos.Sessions.Enums;
 using ratel_backend_creatures_dtos.Sessions.Responses;
 using ratel_shared_auxiliary.Extensions;
+using ratel_shared_auxiliary.Services.Abstract;
 
-namespace ratel_backend_creatures_dtos.Sessions.Extensions;
+namespace ratel_backend_creatures_dtos.Sessions.Codecs.Implementations;
 
 /// <summary>
 /// Extension to work with session creation result
 /// </summary>
-public static class SessionCreationResultExtension
+public class SessionCreationResultCodec
+(
+    IJsonSerializer jsonSerializer
+) : ISessionCreationResultCodec
 {
     /// <summary>
     /// Problem with this URL is being returned when some validations failed during session creation
@@ -122,9 +126,9 @@ public static class SessionCreationResultExtension
     /// <summary>
     /// Session creation result to action result
     /// </summary>
-    public static IActionResult ToActionResult
+    public IActionResult ToActionResult
     (
-        this ControllerBase controller,
+        ControllerBase controller,
         IReadOnlySet<SessionCreationError> errors,
         string? refreshToken,
         string? accessToken,
@@ -213,7 +217,7 @@ public static class SessionCreationResultExtension
         throw new NotImplementedException("Bug in code, probably new error code was added, but not processed");
     }
 
-    public static async Task
+    public async Task
     <
         (
             IReadOnlySet<SessionCreationError> errors,
@@ -223,7 +227,7 @@ public static class SessionCreationResultExtension
         )
     > ToSessionCreationResultAsync
     (
-        this HttpResponseMessage response,
+        HttpResponseMessage response,
         CancellationToken cancellationToken = default
     )
     {
@@ -264,7 +268,7 @@ public static class SessionCreationResultExtension
         };
     }
 
-    private static async Task
+    private async Task
     <
         (
             IReadOnlySet<SessionCreationError> errors,
@@ -278,11 +282,11 @@ public static class SessionCreationResultExtension
         CancellationToken cancellationToken = default
     )
     {
-        var successData = await response
-             .Content
-             .ReadFromJsonAsync<CreateSessionResponse>(cancellationToken)
-             ??
-             throw new InvalidOperationException("Session creation returned something not castable to CreateSessionResponse!");
+        var successData = await jsonSerializer.ReadAndDeserializeAsync<CreateSessionResponse>
+        (
+            response.Content,
+            cancellationToken
+        );
         
         return
         (
@@ -293,17 +297,17 @@ public static class SessionCreationResultExtension
         );
     }
     
-    private static async Task<IReadOnlySet<SessionCreationError>> ParseValidationErrorsAsync
+    private async Task<IReadOnlySet<SessionCreationError>> ParseValidationErrorsAsync
     (
         HttpResponseMessage response,
         CancellationToken cancellationToken = default
     )
     {
-        var problemDetails = await response
-                .Content
-                .ReadFromJsonAsync<ValidationProblemDetails>(cancellationToken)
-                ??
-                throw new InvalidOperationException("Session creation validation response contains no ValidationProblemDetails");
+        var problemDetails = await jsonSerializer.ReadAndDeserializeAsync<ValidationProblemDetails>
+        (
+            response.Content,
+            cancellationToken
+        );
         
         if (problemDetails.Type != ValidationFailedProblemType)
         {
@@ -336,17 +340,17 @@ public static class SessionCreationResultExtension
         return result;
     }
 
-    private static async Task<IReadOnlySet<SessionCreationError>> ParseProblemAsync
+    private async Task<IReadOnlySet<SessionCreationError>> ParseProblemAsync
     (
         HttpResponseMessage response,
         CancellationToken cancellationToken = default
     )
     {
-        var problemDetails = await response
-                                 .Content
-                                 .ReadFromJsonAsync<ProblemDetails>(cancellationToken)
-                             ??
-                             throw new InvalidOperationException("Session creation error response contains no ProblemDetails");
+        var problemDetails = await jsonSerializer.ReadAndDeserializeAsync<ProblemDetails>
+        (
+            response.Content,
+            cancellationToken
+        );
 
         return problemDetails.Type switch
         {

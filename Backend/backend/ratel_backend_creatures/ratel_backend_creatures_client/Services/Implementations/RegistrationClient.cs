@@ -21,12 +21,14 @@ using ratel_backend_creatures_dtos.Registration.Enums;
 using ratel_backend_creatures_dtos.Registration.Extensions;
 using ratel_backend_creatures_dtos.Registration.Requests;
 using ratel_backend_creatures_dtos.Registration.Responses;
+using ratel_shared_auxiliary.Services.Abstract;
 
 namespace ratel_backend_creatures_client.Services.Implementations;
 
 public class RegistrationClient
 (
-    HttpClient httpClient
+    HttpClient httpClient,
+    IJsonSerializer jsonSerializer
 ) : IRegistrationClient
 {
     public async Task<bool> IsLoginAvailableAsync
@@ -52,8 +54,7 @@ public class RegistrationClient
 
         response.EnsureSuccessStatusCode();
 
-        return JsonSerializer
-            .Deserialize<IsLoginAvailableResponse>(await response.Content.ReadAsStringAsync(cancellationToken))
+        return (await jsonSerializer.ReadAndDeserializeAsync<IsLoginAvailableResponse>(response.Content, cancellationToken))
             !.AvailabilityData
             .IsAvailable;
     }

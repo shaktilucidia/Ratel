@@ -18,7 +18,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace ratel_shared_auxiliary.Serializers;
+namespace ratel_shared_auxiliary.Serializers.JSON;
 
 /// <summary>
 /// Use this to serialize/deserialize IPAddress

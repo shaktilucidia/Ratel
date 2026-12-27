@@ -17,17 +17,22 @@
 using System.Net;
 using System.Text.Json;
 using ratel_backend_creatures_client.Services.Abstract;
+using ratel_backend_creatures_dtos.Sessions.Codecs;
+using ratel_backend_creatures_dtos.Sessions.Codecs.Abstract;
 using ratel_backend_creatures_dtos.Sessions.DTOs;
 using ratel_backend_creatures_dtos.Sessions.Enums;
 using ratel_backend_creatures_dtos.Sessions.Extensions;
 using ratel_backend_creatures_dtos.Sessions.Requests;
 using ratel_backend_creatures_dtos.Sessions.Responses;
+using ratel_shared_auxiliary.Services.Abstract;
 
 namespace ratel_backend_creatures_client.Services.Implementations;
 
 public class SessionsClient
 (
-    HttpClient httpClient
+    HttpClient httpClient,
+    IJsonSerializer jsonSerializer,
+    ISessionCreationResultCodec sessionCreationResultCodec
 ) : ISessionsClient
 {
     public async Task
@@ -62,7 +67,7 @@ public class SessionsClient
             .ConfigureAwait(false);
         
         // Non-successful status codes are handled in ToSessionCreationResultAsync()
-        return await response.ToSessionCreationResultAsync(cancellationToken);
+        return await sessionCreationResultCodec.ToSessionCreationResultAsync(response, cancellationToken);
     }
 
     public async Task
@@ -85,8 +90,7 @@ public class SessionsClient
         
         response.EnsureSuccessStatusCode();
 
-        var info = JsonSerializer
-            .Deserialize<SessionInfoResponse>(await response.Content.ReadAsStringAsync(cancellationToken))
+        var info = (await jsonSerializer.ReadAndDeserializeAsync<SessionInfoResponse>(response.Content, cancellationToken))
             !.SessionInfo;
 
         return
@@ -137,8 +141,8 @@ public class SessionsClient
         
         response.EnsureSuccessStatusCode();
 
-        return JsonSerializer
-            .Deserialize<ListSessionsResponse>(await response.Content.ReadAsStringAsync(cancellationToken))
+        return 
+            (await jsonSerializer.ReadAndDeserializeAsync<ListSessionsResponse>(response.Content, cancellationToken))
             !.Sessions
             .Select
             (

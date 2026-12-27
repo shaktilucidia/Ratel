@@ -19,12 +19,14 @@ using ratel_backend_creatures_client.Services.Abstract;
 using ratel_backend_creatures_dtos.Roles.DTOs;
 using ratel_backend_creatures_dtos.Roles.Requests;
 using ratel_backend_creatures_dtos.Roles.Responses;
+using ratel_shared_auxiliary.Services.Abstract;
 
 namespace ratel_backend_creatures_client.Services.Implementations;
 
 public class RolesClient
 (
-    HttpClient httpClient
+    HttpClient httpClient,
+    IJsonSerializer jsonSerializer
 ) : IRolesClient
 {
     public async Task<IReadOnlyDictionary<Guid, IReadOnlyCollection<string>>> GetRolesByCreaturesIdsAsync
@@ -50,8 +52,7 @@ public class RolesClient
 
         response.EnsureSuccessStatusCode();
 
-        return JsonSerializer
-            .Deserialize<GetRolesForCreaturesResponse>(await response.Content.ReadAsStringAsync(cancellationToken))!
+        return (await jsonSerializer.ReadAndDeserializeAsync<GetRolesForCreaturesResponse>(response.Content, cancellationToken))
             .RolesForCreature
             .ToDictionary
             (
