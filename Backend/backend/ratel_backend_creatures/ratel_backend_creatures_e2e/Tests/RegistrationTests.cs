@@ -41,7 +41,7 @@ public class RegistrationTests
             var isAvailable = await fixture
                 .UnauthenticatedSession
                 .RegistrationClient
-                .IsLoginAvailableAsync(LoginsHelper.GenerateUniqueLogin());
+                .IsLoginAvailableAsync(LoginsHelper.GenerateLogin());
 
         #endregion
 

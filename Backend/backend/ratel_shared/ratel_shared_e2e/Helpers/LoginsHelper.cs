@@ -22,18 +22,18 @@ namespace ratel_shared_e2e.Helpers;
 public static class LoginsHelper
 {
     /// <summary>
-    /// Generates unique login
-    /// </summary>
-    public static string GenerateUniqueLogin()
-    {
-        return $"Unique_Login_{ Guid.NewGuid() }";
-    }
-
-    /// <summary>
     /// Generates login, by default it will be correct login, otherwise empty
     /// </summary>
     public static string GenerateLogin(bool isGenerateCorrectLogin = true)
     {
         return isGenerateCorrectLogin ? GenerateUniqueLogin() : string.Empty;
+    }
+    
+    /// <summary>
+    /// Generates unique login
+    /// </summary>
+    private static string GenerateUniqueLogin()
+    {
+        return $"Unique_Login_{ Guid.NewGuid() }";
     }
 }

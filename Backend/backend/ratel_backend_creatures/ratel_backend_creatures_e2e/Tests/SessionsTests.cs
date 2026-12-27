@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using ratel_backend_creatures_dtos.Sessions.Enums;
 using ratel_shared_auxiliary.Services.Abstract;
 using ratel_shared_auxiliary.Validators;
 using ratel_shared_e2e.Auxiliary;
@@ -31,6 +32,56 @@ public class SessionsTests
     ApiFixture fixture
 ) : IClassFixture<ApiFixture>
 {
+    /// <summary>
+    /// Empty login must produce validation error
+    /// </summary>
+    [Fact]
+    public async Task EmptyLoginMustProduceValidationError()
+    {
+        #region Act
+
+            var session = await fixture
+                .UnauthenticatedSession
+                .SessionsClient
+                .CreateSessionAsync(string.Empty, PasswordsHelper.GenerateCorrectPassword());
+
+        #endregion
+        
+        #region Assert
+
+            session.errors.ShouldContain(SessionCreationError.LoginEmpty);
+            session.refreshToken.ShouldBeNull();
+            session.accessToken.ShouldBeNull();
+            session.accessTokenExpiration.ShouldBeNull();
+
+        #endregion
+    }
+    
+    /// <summary>
+    /// Empty password must produce validation error
+    /// </summary>
+    [Fact]
+    public async Task EmptyPasswordMustProduceValidationError()
+    {
+        #region Act
+
+        var session = await fixture
+            .UnauthenticatedSession
+            .SessionsClient
+            .CreateSessionAsync(LoginsHelper.GenerateLogin(), string.Empty);
+
+        #endregion
+        
+        #region Assert
+
+        session.errors.ShouldContain(SessionCreationError.PasswordEmpty);
+        session.refreshToken.ShouldBeNull();
+        session.accessToken.ShouldBeNull();
+        session.accessTokenExpiration.ShouldBeNull();
+
+        #endregion
+    }
+    
     /// <summary>
     /// We must be able to create session for just registered creature
     /// </summary>
