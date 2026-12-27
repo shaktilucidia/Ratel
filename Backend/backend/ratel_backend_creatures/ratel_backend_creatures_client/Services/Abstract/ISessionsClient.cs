@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Net;
 using ratel_backend_creatures_dtos.Sessions.Enums;
 
 namespace ratel_backend_creatures_client.Services.Abstract;
@@ -53,7 +54,7 @@ public interface ISessionsClient
     /// </summary>
     /// <returns>
     /// Tuple with information on current session: creature ID, session ID, session valid till and access token
-    /// valid till
+    /// expiration time
     /// </returns>
     Task
     <
@@ -64,4 +65,41 @@ public interface ISessionsClient
             DateTime accessTokenValidTill
         )
     > GetCurrentSessionInfoAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// List creature's sessions
+    /// </summary>
+    /// <param name="isListExpired">True to include expired sessions</param>
+    /// <param name="isListRevoked">True to include revoked sessions</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>
+    /// Tuple with sessions list for given creature. Each list element contains next items:
+    /// - session ID
+    /// - session name
+    /// - is expired
+    /// - is revoked
+    /// - last activity time
+    /// - last activity source
+    /// - last activity device info (like useragent)
+    /// </returns>
+    Task
+    <
+        IReadOnlyCollection
+        <
+            (
+                Guid id,
+                string name,
+                bool isExpired,
+                bool isRevoked,
+                DateTime lastActivityTime,
+                IPAddress lastActivitySource,
+                string lastActivityDeviceInfo
+            )
+        >
+    > ListCreatureSessionsAsync
+    (
+        bool isListExpired = false,
+        bool isListRevoked = false,
+        CancellationToken cancellationToken = default
+    );
 }

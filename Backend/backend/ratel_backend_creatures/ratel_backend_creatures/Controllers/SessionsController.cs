@@ -107,7 +107,7 @@ public class SessionsController
     /// </summary>
     [Authorize]
     [HttpPost("list")]
-    public async Task<ActionResult<SessionInfoResponse>> ListSessionsAsync
+    public async Task<ActionResult<ListSessionsResponse>> ListSessionsAsync
     (
         [FromBody] ListSessionsRequest request,
         CancellationToken cancellationToken

@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Net;
 using System.Text.Json;
 using ratel_backend_creatures_client.Services.Abstract;
 using ratel_backend_creatures_dtos.Sessions.DTOs;
@@ -95,5 +96,64 @@ public class SessionsClient
             info.SessionValidTill,
             info.AccessTokenValidTill
         );
+    }
+
+    public async Task
+    <
+        IReadOnlyCollection
+        <
+            (
+                Guid id,
+                string name,
+                bool isExpired,
+                bool isRevoked,
+                DateTime lastActivityTime,
+                IPAddress lastActivitySource,
+                string lastActivityDeviceInfo
+            )
+        >
+    > ListCreatureSessionsAsync
+    (
+        bool isListExpired,
+        bool isListRevoked,
+        CancellationToken cancellationToken
+    )
+    {
+        using var response = await httpClient
+            .PostAsJsonAsync
+            (
+                $"creatures/sessions/list",
+                new ListSessionsRequest()
+                {
+                    Parameters = new ListSessionsRequestDto()
+                    {
+                        IsListExpired = isListExpired,
+                        IsListRevoked = isListRevoked
+                    }
+                },
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        
+        response.EnsureSuccessStatusCode();
+
+        return JsonSerializer
+            .Deserialize<ListSessionsResponse>(await response.Content.ReadAsStringAsync(cancellationToken))
+            !.Sessions
+            .Select
+            (
+                s
+                =>
+                (
+                    s.Id,
+                    s.Name,
+                    s.IsExpired,
+                    s.IsRevoked,
+                    s.LastActivityTime,
+                    s.LastActivitySource,
+                    s.LastActivityDeviceInfo
+                )
+            )
+            .ToList();
     }
 }
