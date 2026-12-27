@@ -18,7 +18,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ratel_backend_creatures_dtos.Sessions.Codecs.Abstract;
 using ratel_backend_creatures_dtos.Sessions.DTOs;
-using ratel_backend_creatures_dtos.Sessions.Extensions;
 using ratel_backend_creatures_dtos.Sessions.Requests;
 using ratel_backend_creatures_dtos.Sessions.Responses;
 using ratel_backend_creatures.Helpers.Sessions;
@@ -36,7 +35,8 @@ public class SessionsController
 (
     ISessionsService sessionsService,
     ISessionCreationResultCodec sessionCreationResultCodec,
-    IRefreshAccessTokenResultCodec refreshAccessTokenResultCodec
+    IRefreshAccessTokenResultCodec refreshAccessTokenResultCodec,
+    ITerminateSessionResultCodec terminateSessionResultCodec
 ) : RatelControllerBase
 {
     /// <summary>
@@ -201,9 +201,9 @@ public class SessionsController
     {
         ArgumentNullException.ThrowIfNull(request);
         
-        return this
-            .ToActionResult
+        return terminateSessionResultCodec.ToActionResult
             (
+                this,
                 await sessionsService.TerminateSessionsAsync
                 (
                     User.GetCreatureId(),

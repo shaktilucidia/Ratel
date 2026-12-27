@@ -112,7 +112,11 @@ public static class RegistrationResultExtension
     /// <summary>
     /// Convert registration result to action result
     /// </summary>
-    public static IActionResult ToActionResult(this ControllerBase controller, IReadOnlySet<RegistrationError> errors)
+    public static IActionResult ToActionResult
+    (
+        this ControllerBase controller,
+        IReadOnlySet<RegistrationError> errors
+    )
     {
         if (!errors.Any())
         {

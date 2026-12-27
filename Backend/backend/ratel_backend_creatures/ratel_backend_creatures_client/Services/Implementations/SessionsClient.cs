@@ -21,7 +21,6 @@ using ratel_backend_creatures_dtos.Sessions.Codecs;
 using ratel_backend_creatures_dtos.Sessions.Codecs.Abstract;
 using ratel_backend_creatures_dtos.Sessions.DTOs;
 using ratel_backend_creatures_dtos.Sessions.Enums;
-using ratel_backend_creatures_dtos.Sessions.Extensions;
 using ratel_backend_creatures_dtos.Sessions.Requests;
 using ratel_backend_creatures_dtos.Sessions.Responses;
 using ratel_shared_auxiliary.Services.Abstract;

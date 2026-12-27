@@ -57,6 +57,7 @@ public static class DependencyInjection
 
                 services.AddSingleton<ISessionCreationResultCodec, SessionCreationResultCodec>();
                 services.AddSingleton<IRefreshAccessTokenResultCodec, RefreshAccessTokenResultCodec>();
+                services.AddSingleton<ITerminateSessionResultCodec, TerminateSessionsResultCodec>();
         
             #endregion
         

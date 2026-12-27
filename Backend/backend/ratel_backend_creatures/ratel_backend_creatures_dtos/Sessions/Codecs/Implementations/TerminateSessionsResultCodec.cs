@@ -16,14 +16,15 @@
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using ratel_backend_creatures_dtos.Sessions.Codecs.Abstract;
 using ratel_backend_creatures_dtos.Sessions.Enums;
 
-namespace ratel_backend_creatures_dtos.Sessions.Extensions;
+namespace ratel_backend_creatures_dtos.Sessions.Codecs.Implementations;
 
 /// <summary>
 /// Extension to work with sessions termination result
 /// </summary>
-public static class TerminateSessionsResultExtension
+public class TerminateSessionsResultCodec : ITerminateSessionResultCodec
 {
     /// <summary>
     /// Problem with this URL is being returned when some validations failed during sessions termination
@@ -85,9 +86,9 @@ public static class TerminateSessionsResultExtension
     /// <summary>
     /// Sessions termination result to action result
     /// </summary>
-    public static IActionResult ToActionResult
+    public IActionResult ToActionResult
     (
-        this ControllerBase controller,
+        ControllerBase controller,
         IReadOnlySet<SessionsTerminationError> errors
     )
     {
