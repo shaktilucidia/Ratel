@@ -29,6 +29,7 @@ using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using ratel_backend_creatures_dtos.Sessions.Codecs.Abstract;
 using ratel_backend_creatures_dtos.Sessions.Codecs.Implementations;
+using ratel_backend_creatures_dtos.Sessions.Extensions;
 using ratel_backend_creatures.Constants;
 using ratel_backend_creatures.CustomImplementations;
 using ratel_backend_creatures.DAO.Contexts;
@@ -127,6 +128,7 @@ var builder = WebApplication.CreateBuilder(cleanedFromModeArgs);
         #region Codecs
 
             builder.Services.AddSingleton<ISessionCreationResultCodec, SessionCreationResultCodec>();
+            builder.Services.AddSingleton<IRefreshAccessTokenResultCodec, RefreshAccessTokenResultCodec>();
     
         #endregion
     

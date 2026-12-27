@@ -56,6 +56,7 @@ public static class DependencyInjection
             #region Codecs
 
                 services.AddSingleton<ISessionCreationResultCodec, SessionCreationResultCodec>();
+                services.AddSingleton<IRefreshAccessTokenResultCodec, RefreshAccessTokenResultCodec>();
         
             #endregion
         

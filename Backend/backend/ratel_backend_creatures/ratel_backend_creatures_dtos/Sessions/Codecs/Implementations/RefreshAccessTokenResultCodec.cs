@@ -16,16 +16,17 @@
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using ratel_backend_creatures_dtos.Sessions.Codecs.Abstract;
 using ratel_backend_creatures_dtos.Sessions.DTOs;
 using ratel_backend_creatures_dtos.Sessions.Enums;
 using ratel_backend_creatures_dtos.Sessions.Responses;
 
-namespace ratel_backend_creatures_dtos.Sessions.Extensions;
+namespace ratel_backend_creatures_dtos.Sessions.Codecs.Implementations;
 
 /// <summary>
 /// Extension to work with access token refresh result
 /// </summary>
-public static class RefreshAccessTokenResultExtension
+public class RefreshAccessTokenResultCodec() : IRefreshAccessTokenResultCodec
 {
     /// <summary>
     /// Problem with this URL is being returned when some validations failed during access token refresh
@@ -87,9 +88,9 @@ public static class RefreshAccessTokenResultExtension
     /// <summary>
     /// Tokens refresh result to action result
     /// </summary>
-    public static IActionResult ToActionResult
+    public IActionResult ToActionResult
     (
-        this ControllerBase controller,
+        ControllerBase controller,
         IReadOnlySet<RefreshAccessTokenError> errors,
         string? refreshToken,
         string? accessToken,
