@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using ratel_backend_creatures_dtos.Sessions.Enums;
-using ratel_shared_auxiliary.Services.Abstract;
 using ratel_shared_auxiliary.Validators;
 using ratel_shared_e2e.Auxiliary;
 using ratel_shared_e2e.Fixtures;
@@ -74,10 +73,72 @@ public class SessionsTests
         
         #region Assert
 
-        session.errors.ShouldContain(SessionCreationError.PasswordEmpty);
-        session.refreshToken.ShouldBeNull();
-        session.accessToken.ShouldBeNull();
-        session.accessTokenExpiration.ShouldBeNull();
+            session.errors.ShouldContain(SessionCreationError.PasswordEmpty);
+            session.refreshToken.ShouldBeNull();
+            session.accessToken.ShouldBeNull();
+            session.accessTokenExpiration.ShouldBeNull();
+
+        #endregion
+    }
+    
+    /// <summary>
+    /// Wrong login must produce "creature not found" error
+    /// </summary>
+    [Fact]
+    public async Task WrongLoginMustProduceCreatureNotFoundError()
+    {
+        #region Arrange
+
+            var creature = await fixture.RegisterCreature();
+        
+        #endregion
+        
+        #region Act
+
+        var session = await fixture
+            .UnauthenticatedSession
+            .SessionsClient
+            .CreateSessionAsync(LoginsHelper.GenerateLogin(), creature.password);
+
+        #endregion
+        
+        #region Assert
+
+            session.errors.ShouldContain(SessionCreationError.CreatureNotFound);
+            session.refreshToken.ShouldBeNull();
+            session.accessToken.ShouldBeNull();
+            session.accessTokenExpiration.ShouldBeNull();
+
+        #endregion
+    }
+    
+    /// <summary>
+    /// Wrong password must produce "wrong password" error
+    /// </summary>
+    [Fact]
+    public async Task WrongPasswordMustProduceWrongPasswordError()
+    {
+        #region Arrange
+
+            var creature = await fixture.RegisterCreature();
+        
+        #endregion
+        
+        #region Act
+
+            var session = await fixture
+                .UnauthenticatedSession
+                .SessionsClient
+                .CreateSessionAsync(creature.login, PasswordsHelper.GenerateCorrectPassword());
+
+        #endregion
+        
+        #region Assert
+
+            session.errors.ShouldContain(SessionCreationError.WrongPassword);
+            session.refreshToken.ShouldBeNull();
+            session.accessToken.ShouldBeNull();
+            session.accessTokenExpiration.ShouldBeNull();
 
         #endregion
     }
