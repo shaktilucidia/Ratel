@@ -17,7 +17,7 @@
 using Microsoft.AspNetCore.Mvc;
 using ratel_backend_creatures_dtos.Registration.Enums;
 
-namespace ratel_backend_creatures_dtos.Registration.Extensions;
+namespace ratel_backend_creatures_dtos.Registration.Codecs.Abstract;
 
 /// <summary>
 /// Use it to generate and parse registration result

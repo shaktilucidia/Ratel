@@ -27,6 +27,8 @@ using Npgsql;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using ratel_backend_creatures_dtos.Registration.Codecs.Abstract;
+using ratel_backend_creatures_dtos.Registration.Codecs.Implementations;
 using ratel_backend_creatures_dtos.Sessions.Codecs.Abstract;
 using ratel_backend_creatures_dtos.Sessions.Codecs.Implementations;
 using ratel_backend_creatures.Constants;
@@ -126,6 +128,8 @@ var builder = WebApplication.CreateBuilder(cleanedFromModeArgs);
     
         #region Codecs
 
+            builder.Services.AddSingleton<IRegistrationResultCodec, RegistrationResultCodec>();
+    
             builder.Services.AddSingleton<ISessionCreationResultCodec, SessionCreationResultCodec>();
             builder.Services.AddSingleton<IRefreshAccessTokenResultCodec, RefreshAccessTokenResultCodec>();
             builder.Services.AddSingleton<ITerminateSessionResultCodec, TerminateSessionsResultCodec>();

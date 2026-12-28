@@ -18,6 +18,8 @@ using Microsoft.Extensions.DependencyInjection;
 using ratel_backend_creatures_client.Models.Options;
 using ratel_backend_creatures_client.Services.Abstract;
 using ratel_backend_creatures_client.Services.Implementations;
+using ratel_backend_creatures_dtos.Registration.Codecs.Abstract;
+using ratel_backend_creatures_dtos.Registration.Codecs.Implementations;
 using ratel_backend_creatures_dtos.Sessions.Codecs.Abstract;
 using ratel_backend_creatures_dtos.Sessions.Codecs.Implementations;
 using ratel_shared_auxiliary.Serializers.JSON;
@@ -55,6 +57,8 @@ public static class DependencyInjection
         
             #region Codecs
 
+                services.AddSingleton<IRegistrationResultCodec, RegistrationResultCodec>();
+            
                 services.AddSingleton<ISessionCreationResultCodec, SessionCreationResultCodec>();
                 services.AddSingleton<IRefreshAccessTokenResultCodec, RefreshAccessTokenResultCodec>();
                 services.AddSingleton<ITerminateSessionResultCodec, TerminateSessionsResultCodec>();

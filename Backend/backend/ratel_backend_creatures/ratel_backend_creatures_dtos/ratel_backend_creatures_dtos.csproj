@@ -15,4 +15,8 @@
       <ProjectReference Include="../../ratel_shared/ratel_shared_auxiliary/ratel_shared_auxiliary.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Folder Include="Registration\Extensions\" />
+    </ItemGroup>
+
 </Project>

@@ -16,8 +16,9 @@
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ratel_backend_creatures_dtos.Registration.Codecs.Abstract;
+using ratel_backend_creatures_dtos.Registration.Codecs.Implementations;
 using ratel_backend_creatures_dtos.Registration.DTOs;
-using ratel_backend_creatures_dtos.Registration.Extensions;
 using ratel_backend_creatures_dtos.Registration.Requests;
 using ratel_backend_creatures_dtos.Registration.Responses;
 using ratel_backend_creatures.Services.Abstract;
@@ -31,7 +32,8 @@ namespace ratel_backend_creatures.Controllers;
 [ApiController]
 public class RegistrationController
 (
-    IRegistrationService registrationService
+    IRegistrationService registrationService,
+    IRegistrationResultCodec registrationResultCodec
 ) : ControllerBase
 {
     /// <summary>
@@ -74,18 +76,18 @@ public class RegistrationController
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return this
-            .ToActionResult
+        return registrationResultCodec.ToActionResult
+        (
+            this,
             (
+                await registrationService.RegisterAsync
                 (
-                    await registrationService.RegisterAsync
-                    (
-                        request.RegistrationData.Login,
-                        request.RegistrationData.Password,
-                        cancellationToken
-                    )
+                    request.RegistrationData.Login,
+                    request.RegistrationData.Password,
+                    cancellationToken
                 )
-                .Item1
-            );
+            )
+            .Item1
+        );
     }
 }

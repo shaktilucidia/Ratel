@@ -17,15 +17,20 @@
 using System.Net;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using ratel_backend_creatures_dtos.Registration.Codecs.Abstract;
 using ratel_backend_creatures_dtos.Registration.Enums;
 using ratel_shared_auxiliary.Extensions;
+using ratel_shared_auxiliary.Services.Abstract;
 
-namespace ratel_backend_creatures_dtos.Registration.Extensions;
+namespace ratel_backend_creatures_dtos.Registration.Codecs.Implementations;
 
 /// <summary>
 /// Extension to work with registration result
 /// </summary>
-public static class RegistrationResultExtension
+public class RegistrationResultCodec
+(
+    IJsonSerializer jsonSerializer
+) : IRegistrationResultCodec
 {
     /// <summary>
     /// Problem with this URL is being returned when login is taken
@@ -112,9 +117,9 @@ public static class RegistrationResultExtension
     /// <summary>
     /// Convert registration result to action result
     /// </summary>
-    public static IActionResult ToActionResult
+    public IActionResult ToActionResult
     (
-        this ControllerBase controller,
+        ControllerBase controller,
         IReadOnlySet<RegistrationError> errors
     )
     {
@@ -178,9 +183,9 @@ public static class RegistrationResultExtension
         );
     }
 
-    public static async Task<IReadOnlySet<RegistrationError>> ToRegistrationResultAsync
+    public async Task<IReadOnlySet<RegistrationError>> ToRegistrationResultAsync
     (
-        this HttpResponseMessage response,
+        HttpResponseMessage response,
         CancellationToken cancellationToken = default
     )
     {
@@ -201,17 +206,17 @@ public static class RegistrationResultExtension
         };
     }
 
-    private static async Task<IReadOnlySet<RegistrationError>> ParseConflictAsync
+    private async Task<IReadOnlySet<RegistrationError>> ParseConflictAsync
     (
         HttpResponseMessage response,
         CancellationToken cancellationToken = default
     )
     {
-        var problemDetails = await response
-            .Content
-            .ReadFromJsonAsync<ProblemDetails>(cancellationToken)
-            ??
-            throw new InvalidOperationException("Registration conflict response contains no ProblemDetails");
+        var problemDetails = await jsonSerializer.ReadAndDeserializeAsync<ProblemDetails>
+        (
+            response.Content,
+            cancellationToken
+        );
 
         return problemDetails.Type switch
         {
@@ -224,18 +229,17 @@ public static class RegistrationResultExtension
         };
     }
 
-    private static async Task<IReadOnlySet<RegistrationError>> ParseValidationErrorsAsync
+    private async Task<IReadOnlySet<RegistrationError>> ParseValidationErrorsAsync
     (
         HttpResponseMessage response,
         CancellationToken cancellationToken = default
     )
     {
-        var problemDetails = await response
-            .Content
-            .ReadFromJsonAsync<ValidationProblemDetails>(cancellationToken)
-            ??
-            throw new InvalidOperationException("Registration validation response contains no ValidationProblemDetails");
-
+        var problemDetails = await jsonSerializer.ReadAndDeserializeAsync<ValidationProblemDetails>
+        (
+            response.Content,
+            cancellationToken
+        );
 
         if (problemDetails.Type != ValidationFailedProblemType)
         {

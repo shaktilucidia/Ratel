@@ -16,9 +16,10 @@
 
 using System.Text.Json;
 using ratel_backend_creatures_client.Services.Abstract;
+using ratel_backend_creatures_dtos.Registration.Codecs.Abstract;
+using ratel_backend_creatures_dtos.Registration.Codecs.Implementations;
 using ratel_backend_creatures_dtos.Registration.DTOs;
 using ratel_backend_creatures_dtos.Registration.Enums;
-using ratel_backend_creatures_dtos.Registration.Extensions;
 using ratel_backend_creatures_dtos.Registration.Requests;
 using ratel_backend_creatures_dtos.Registration.Responses;
 using ratel_shared_auxiliary.Services.Abstract;
@@ -28,7 +29,8 @@ namespace ratel_backend_creatures_client.Services.Implementations;
 public class RegistrationClient
 (
     HttpClient httpClient,
-    IJsonSerializer jsonSerializer
+    IJsonSerializer jsonSerializer,
+    IRegistrationResultCodec registrationResultCodec
 ) : IRegistrationClient
 {
     public async Task<bool> IsLoginAvailableAsync
@@ -83,6 +85,6 @@ public class RegistrationClient
             .ConfigureAwait(false);
 
         // Non-successful status codes are handled in ToRegistrationResultAsync()
-        return await response.ToRegistrationResultAsync(cancellationToken);
+        return await registrationResultCodec.ToRegistrationResultAsync(response, cancellationToken);
     }
 }
