@@ -2,7 +2,7 @@ apiVersion: batch/v1
 kind: Job
 
 metadata:
-  name: ratel-init-backend-creatures
+  name: ratel-backend-e2e-init-creatures
   namespace: ratel-backend
 
 
@@ -17,8 +17,8 @@ spec:
       restartPolicy: Never
 
       containers:
-      - name: ratel-backend-creatures
-        image: ratel_backend_creatures:latest
+      - name: ratel-backend-e2e-init-creatures
+        image: ratel_backend_creatures_e2e:latest
         imagePullPolicy: IfNotPresent
 
         args: ["init_creatures"]

@@ -8,10 +8,6 @@ for arg in "$@"; do
         --no-gateway)
             with_gateway=false
             ;;
-        *)
-            echo "Unknown argument: $arg" >&2
-            exit 1
-            ;;
     esac
 done
 
@@ -19,16 +15,17 @@ echo "Building..."
 
 pushd ../../backend
 
-    docker build -f docker/creatures/dockerfile --target runtime -t ratel_backend_creatures .
-    docker build -f docker/creatures/dockerfile --target migrations -t ratel_migrate_backend_creatures .
+    docker build -f "$creatures_backend_dockerfile" --target runtime -t "$creatures_backend_image" .
+    docker build -f "$creatures_migrations_dockerfile" --target migrations -t "$creatures_backend_migrate_image" .
 
 popd
 
 
 echo "Loading images..."
 
-kind load docker-image ratel_backend_creatures:latest --name "$RATEL_CLUSTER"
-kind load docker-image ratel_migrate_backend_creatures:latest --name "$RATEL_CLUSTER"
+
+kind load docker-image "$creatures_backend_image:latest" --name "$RATEL_CLUSTER"
+kind load docker-image "$creatures_backend_migrate_image:latest" --name "$RATEL_CLUSTER"
 
 
 echo "Running migrations..."
@@ -44,30 +41,30 @@ kubectl --context "$RATEL_CONTEXT" wait \
 
 
 echo "Initializing users and roles..."
-kubectl --context "$RATEL_CONTEXT" delete job ratel-init-backend-creatures -n ratel-backend --ignore-not-found
-kubectl --context "$RATEL_CONTEXT" apply -f ../k8s/backend/microservices/creatures/init
+
+kubectl --context "$RATEL_CONTEXT" delete job "$creatures_backend_init_job" -n ratel-backend --ignore-not-found
+kubectl --context "$RATEL_CONTEXT" apply -f "$creatures_backend_init_job_directory"
 
 kubectl --context "$RATEL_CONTEXT" wait \
     --for=condition=complete \
-    job/ratel-init-backend-creatures \
+    "job/$creatures_backend_init_job" \
     -n ratel-backend \
     --timeout=120s
 
-
 echo "Restarting deployment..."
 
-kubectl --context "$RATEL_CONTEXT" apply \
-    -f ../k8s/backend/microservices/creatures/instance/configmap.yaml \
-    -f ../k8s/backend/microservices/creatures/instance/deployment.yaml \
-    -f ../k8s/backend/microservices/creatures/instance/service.yaml
+kubectl --context "$RATEL_CONTEXT" apply -f ../k8s/backend/microservices/creatures/instance/configmap.yaml
 
+kubectl --context "$RATEL_CONTEXT" apply \
+    -f "$creatures_backend_deployment" \
+    -f "$creatures_backend_service"
 
 if [[ "$with_gateway" == true ]]; then
-    kubectl --context "$RATEL_CONTEXT" apply \
-        -f ../k8s/backend/microservices/creatures/instance/http-route.yaml
+    kubectl --context "$RATEL_CONTEXT" apply -f "$creatures_backend_route"
 fi
 
-kubectl --context "$RATEL_CONTEXT" rollout restart deployment ratel-backend-creatures -n ratel-backend
-kubectl --context "$RATEL_CONTEXT" rollout status deployment ratel-backend-creatures -n ratel-backend
+kubectl --context "$RATEL_CONTEXT" rollout restart deployment "$creatures_backend_deployment_name" -n ratel-backend
+kubectl --context "$RATEL_CONTEXT" rollout status deployment "$creatures_backend_deployment_name" -n ratel-backend
+
 
 exit 0

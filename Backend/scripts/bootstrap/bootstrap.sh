@@ -58,7 +58,6 @@ fi
 
 echo "Stage 6: Gateway"
 
-echo "Stage 6: Gateway"
 
 if [[ "$with_gateway" == true ]]; then
     ./gateway.sh

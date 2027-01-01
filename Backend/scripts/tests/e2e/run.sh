@@ -2,6 +2,6 @@
 set -euo pipefail
 
 echo "Microservices - Creatures"
-./microservices/creatures.sh
+./microservices/creatures.sh "$@"
 
 exit 0

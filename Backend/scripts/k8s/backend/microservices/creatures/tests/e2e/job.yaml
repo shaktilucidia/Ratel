@@ -2,7 +2,7 @@ apiVersion: batch/v1
 kind: Job
 
 metadata:
-  name: ratel-backend-creatures-e2e
+  name: ratel-backend-creatures-e2e-tests
   namespace: ratel-backend
 
 spec:
@@ -15,7 +15,7 @@ spec:
       containers:
         - name: tests
 
-          image: ratel_backend_creatures_e2e:latest
+          image: ratel_backend_creatures_e2e-tests:latest
           imagePullPolicy: IfNotPresent
 
           envFrom:
@@ -25,4 +25,4 @@ spec:
 
           env:
             - name: E2E_BASE_URL
-              value: "http://ratel-backend-creatures:9000/api/"
+              value: "http://ratel-backend-creatures-e2e:9000/api/"
